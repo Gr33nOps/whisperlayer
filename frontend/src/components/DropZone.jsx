@@ -57,7 +57,9 @@ export default function DropZone({
           if (!loading) pick(e.dataTransfer.files);
         }}
         aria-label={selectedFile ? `Replace ${title}` : title}
-        className={`relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border px-4 py-5 text-center transition-colors ${
+        className={`relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border py-5 text-center transition-colors ${
+          selectedFile ? 'px-10' : 'px-4'
+        } ${
           dragging
             ? 'border-[#e8a838] bg-[#e8a838]/[0.07]'
             : selectedFile

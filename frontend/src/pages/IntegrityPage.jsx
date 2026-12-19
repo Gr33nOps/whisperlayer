@@ -103,7 +103,7 @@ export default function IntegrityPage({ sharedArtifact }) {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1000px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
       <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
@@ -147,7 +147,7 @@ export default function IntegrityPage({ sharedArtifact }) {
       </div>
 
       {mode === 'compare' ? (
-        <div className="space-y-6">
+        <div className="space-y-6 max-w-[960px]">
           <div className="wl-surface p-5 sm:p-6 space-y-5">
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="min-w-0">

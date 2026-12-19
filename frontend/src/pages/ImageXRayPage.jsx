@@ -233,7 +233,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
         <div className="min-w-0 space-y-4">
           {/* Channel / Bit-plane buttons: single-row horizontal swipe strip on mobile, wrapped on sm+ */}
           <div
-            className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
             role="group"
             aria-label="X-Ray view"
           >
@@ -305,14 +305,15 @@ export default function ImageXRayPage({ sharedArtifact }) {
 
           {/* Interactive Split-Curtain Canvas */}
           {pixels ? (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="relative mx-auto w-full touch-none overflow-hidden rounded-lg border border-white/[0.12] bg-[#0c0d10]"
-              style={{
-                aspectRatio: w / h,
-                maxWidth: `${Math.min(820, Math.max(240, (520 * w) / h))}px`,
-              }}
+            <div className="rounded-lg border border-white/[0.1] bg-[#0a0b0e] p-2 sm:p-3">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="relative mx-auto w-full touch-none overflow-hidden rounded-md border border-white/[0.1] bg-[#0c0d10]"
+                style={{
+                  aspectRatio: w / h,
+                  maxWidth: `${Math.min(820, Math.max(240, (520 * w) / h))}px`,
+                }}
               onPointerMove={(e) => {
                 const box = e.currentTarget.getBoundingClientRect();
                 const nx = Math.floor(
@@ -348,10 +349,15 @@ export default function ImageXRayPage({ sharedArtifact }) {
                 className="pointer-events-none absolute inset-y-0 w-px bg-[#e8a838]"
                 style={{ left: `${split}%` }}
               >
-                <span className="absolute top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
-                  ‹›
-                </span>
               </div>
+
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]"
+                style={{ left: `clamp(20px, ${split}%, calc(100% - 20px))` }}
+              >
+                ‹›
+              </span>
 
               <div
                 aria-hidden="true"
@@ -382,8 +388,9 @@ export default function ImageXRayPage({ sharedArtifact }) {
                 onChange={(e) => setSplit(Number(e.target.value))}
                 className="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
               />
-              <div className="pointer-events-none absolute inset-0 rounded-lg peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#e8a838]" />
+              <div className="pointer-events-none absolute inset-0 rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#e8a838]" />
             </motion.div>
+            </div>
           ) : (
             <div className="grid min-h-[280px] place-items-center rounded-lg border border-white/[0.08] bg-[#111317]/60 px-6 text-center text-sm text-ash">
               {loading ? (
@@ -473,10 +480,10 @@ export default function ImageXRayPage({ sharedArtifact }) {
             <div className="mt-5 space-y-2.5">
               {CHANNELS.map((channel, c) => (
                 <div key={channel} className="flex items-center justify-between gap-2 font-mono text-xs">
-                  <span style={{ color: CHANNEL_COLORS[c] }}>
-                    {channel[0]}{' '}
-                    <span className="tabular-nums text-ash">
-                      {pixels ? String(pixel[c]).padStart(3, ' ') : '—'}
+                  <span className="inline-flex items-center gap-1.5" style={{ color: CHANNEL_COLORS[c] }}>
+                    <span>{channel[0]}</span>
+                    <span className="inline-block w-7 text-right tabular-nums text-ash">
+                      {pixels ? pixel[c] : '—'}
                     </span>
                   </span>
                   <span

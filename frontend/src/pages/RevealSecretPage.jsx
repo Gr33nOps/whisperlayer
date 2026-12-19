@@ -89,7 +89,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
       <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
@@ -113,7 +113,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
 
       <div className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start">
         {/* LEFT: Upload & Password Form */}
-        <form onSubmit={handleReveal} className="md:col-span-5 space-y-4">
+        <form onSubmit={handleReveal} className="md:col-span-5 wl-surface p-4 sm:p-6 space-y-4">
           <DropZone
             title="Choose a WhisperLayer image"
             subtitle="Lossless PNG, BMP, or TIFF"
@@ -146,7 +146,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
               autoComplete="off"
               aria-label="Decryption password"
               placeholder="Decryption password"
-              className="wl-input pr-10"
+              className="wl-input pr-12"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -154,7 +154,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ash hover:text-paper"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded text-ash hover:text-paper transition-colors"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

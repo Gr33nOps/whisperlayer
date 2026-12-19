@@ -4,7 +4,7 @@ import { BrandMark } from './Navbar';
 export default function Footer({ onNavigate }) {
   return (
     <footer className="border-t border-white/[0.08] bg-[#090a0c]">
-      <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 text-sm">
+      <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8 text-sm">
         <button
           type="button"
           onClick={() => {

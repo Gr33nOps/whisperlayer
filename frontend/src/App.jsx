@@ -69,7 +69,7 @@ export default function App() {
                 transition: { duration: 0.13, ease: [0.4, 0, 1, 1] },
               }}
             >
-              {activePage === 'home' && <HomePage onNavigate={navigate} />}
+              {activePage === 'home' && <HomePage onNavigate={navigate} engineMode={engineMode} />}
               {activePage === 'hide' && (
                 <HideSecretPage
                   onNavigate={navigate}

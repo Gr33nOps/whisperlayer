@@ -41,10 +41,15 @@ export default function StegoCompareSlider({
         className="pointer-events-none absolute inset-y-0 w-px bg-[#e8a838]"
         style={{ left: `${split}%` }}
       >
-        <span className="absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
-          ‹›
-        </span>
       </div>
+
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]"
+        style={{ left: `clamp(20px, ${split}%, calc(100% - 20px))` }}
+      >
+        ‹›
+      </span>
 
       <div
         aria-hidden="true"

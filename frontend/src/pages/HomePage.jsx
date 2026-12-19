@@ -29,21 +29,25 @@ const WORKBENCH_ROWS = [
   },
 ];
 
-export default function HomePage({ onNavigate }) {
+export default function HomePage({ onNavigate, engineMode }) {
+  const carriersText = engineMode === 'python' ? 'PNG, BMP, TIFF' : 'PNG, BMP';
+  const rows = WORKBENCH_ROWS.map((row) =>
+    row.page === 'hide' ? { ...row, meta: engineMode === 'python' ? 'PNG · BMP · TIFF' : 'PNG · BMP' } : row
+  );
+
   return (
     <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
       {/* ASYMMETRIC SPLIT HERO — Balanced single-column on phone/portrait tablet, 5/7 split on lg+ */}
-      <section className="grid items-center gap-8 pt-8 pb-12 sm:gap-10 sm:py-14 lg:grid-cols-12 lg:gap-12 lg:py-20">
+      <section className="grid items-center gap-8 pt-8 pb-12 sm:gap-10 sm:py-14 lg:grid-cols-12 lg:gap-10 lg:py-20">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.19, 1, 0.22, 1] }}
-          className="max-w-[600px] lg:max-w-none lg:col-span-5"
+          className="max-w-[600px] lg:max-w-none lg:col-span-6"
         >
-          <h1 className="font-display text-[clamp(2.25rem,8.5vw,4.25rem)] font-bold leading-[1.03] tracking-[-0.04em] text-paper">
-            Hide secrets.
-            <br />
-            <span className="text-ash">Reveal nothing.</span>
+          <h1 className="font-display text-[clamp(2rem,9vw,3.75rem)] lg:text-[clamp(2.5rem,4.4vw,4rem)] font-bold leading-[1.1] tracking-[-0.035em] text-paper pb-[0.12em] [text-wrap:nowrap]">
+            <span className="block">Hide secrets.</span>
+            <span className="block text-ash">Reveal nothing.</span>
           </h1>
 
           <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-ash sm:mt-5">
@@ -67,12 +71,12 @@ export default function HomePage({ onNavigate }) {
             </div>
             <div>
               <dt className="text-quiet">Carriers</dt>
-              <dd className="mt-1 font-mono text-paper">PNG, BMP, TIFF</dd>
+              <dd className="mt-1 font-mono text-paper">{carriersText}</dd>
             </div>
           </dl>
         </motion.div>
 
-        <div className="w-full max-w-[680px] lg:max-w-none lg:col-span-7">
+        <div className="w-full max-w-[680px] lg:max-w-none lg:col-span-6">
           <OpticalHeroStage />
         </div>
       </section>
@@ -91,15 +95,15 @@ export default function HomePage({ onNavigate }) {
           </div>
 
           <div className="divide-y divide-white/[0.09] border-t border-b border-white/[0.09] md:col-span-8">
-            {WORKBENCH_ROWS.map((row) => (
+            {rows.map((row) => (
               <button
                 key={row.name}
                 type="button"
                 onClick={() => onNavigate(row.page)}
-                className="group block w-full py-4 sm:py-5 text-left transition-colors hover:bg-white/[0.02] px-2 -mx-2 rounded-lg"
+                className="group block w-full py-4 sm:py-5 text-left transition-colors hover:bg-white/[0.02]"
               >
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 transition-transform duration-200 ease-out group-hover:translate-x-1.5">
-                  <div className="min-w-0">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                  <div className="min-w-0 transition-transform duration-200 ease-out group-hover:translate-x-1">
                     <span className="font-display text-base sm:text-lg font-medium text-paper group-hover:text-[#e8a838] transition-colors">
                       {row.name}
                     </span>

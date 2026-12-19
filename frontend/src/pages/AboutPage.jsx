@@ -59,8 +59,8 @@ function InteractiveLsbFlipper() {
                 <span style={{ color }}>
                   {label} <span className="text-paper tabular-nums">{val}</span>
                 </span>
-                <div className="flex items-center gap-1">
-                  <span className="tracking-widest text-quiet">{bin.slice(0, 7)}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="tracking-wider text-quiet">{bin.slice(0, 7)}</span>
                   <button
                     type="button"
                     onClick={() => setBits((prev) => ({ ...prev, [k]: prev[k] ^ 1 }))}
@@ -83,7 +83,8 @@ function InteractiveLsbFlipper() {
 
 export default function AboutPage({ onNavigate }) {
   return (
-    <section className="mx-auto w-full max-w-[1000px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14 space-y-8 sm:space-y-10">
+    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+      <div className="max-w-[960px] space-y-8 sm:space-y-10">
       <div className="border-b border-white/[0.09] pb-6">
         <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
           How WhisperLayer works
@@ -123,7 +124,7 @@ export default function AboutPage({ onNavigate }) {
 
       {/* WLYR v1 Binary Container Layout */}
       <div className="border-t border-white/[0.09] pt-8">
-        <div className="flex items-baseline justify-between mb-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
           <h2 className="font-display text-lg font-semibold text-paper">
             WLYR v1 container structure
           </h2>
@@ -165,14 +166,14 @@ export default function AboutPage({ onNavigate }) {
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="flex flex-wrap items-center justify-between gap-3 py-3.5 hover:text-[#e8a838] transition-colors"
+              className="flex items-center justify-between gap-4 py-3.5 hover:text-[#e8a838] transition-colors"
             >
-              <div>
+              <div className="min-w-0">
                 <span className="font-medium text-paper">{name}</span>
                 <span className="ml-2.5 font-mono text-xs text-quiet">{lic}</span>
                 <span className="block text-xs text-ash mt-0.5">{note}</span>
               </div>
-              <ExternalLink className="h-4 w-4 text-quiet" />
+              <ExternalLink className="h-4 w-4 shrink-0 text-quiet" />
             </a>
           ))}
         </div>
@@ -182,6 +183,7 @@ export default function AboutPage({ onNavigate }) {
             Hide a secret
           </button>
         </div>
+      </div>
       </div>
     </section>
   );

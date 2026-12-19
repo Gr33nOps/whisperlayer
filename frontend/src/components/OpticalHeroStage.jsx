@@ -246,10 +246,19 @@ export default function OpticalHeroStage() {
             transition: animateSplit ? 'left 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
           }}
         >
-          <span className="absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
-            ‹›
-          </span>
         </div>
+
+        {/* Handle stays fully inside the stage at both extremes */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]"
+          style={{
+            left: `clamp(20px, ${split}%, calc(100% - 20px))`,
+            transition: animateSplit ? 'left 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
+          }}
+        >
+          ‹›
+        </span>
 
         {/* Clean corner labels */}
         <div

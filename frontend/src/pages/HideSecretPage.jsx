@@ -171,7 +171,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
       <AnimatePresence mode="wait">
         {result ? (
           <motion.div
@@ -303,7 +303,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
               className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start"
             >
               {/* LEFT BENCH: Cover image, capacity meter, carrier format */}
-              <div className="md:col-span-5 space-y-4">
+              <div className="md:col-span-5 wl-surface p-4 sm:p-6 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-paper mb-2">Cover image</label>
                   <DropZone
@@ -462,13 +462,13 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
-                        className="wl-input pr-10"
+                        className="wl-input pr-12"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ash hover:text-paper"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded text-ash hover:text-paper transition-colors"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -482,13 +482,13 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Confirm password"
-                        className="wl-input pr-10"
+                        className="wl-input pr-12"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm((v) => !v)}
                         aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ash hover:text-paper"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded text-ash hover:text-paper transition-colors"
                       >
                         {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>

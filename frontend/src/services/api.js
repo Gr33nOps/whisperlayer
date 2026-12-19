@@ -1,0 +1,154 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+
+async function handleResponse(res) {
+  if (res.status === 413) {
+    throw new Error(
+      'File exceeds the hosted upload limit (~4.5 MB on Vercel). Use a smaller image or run WhisperLayer locally for files up to 25 MB.'
+    );
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Server returned an unexpected response (HTTP ${res.status}).`);
+  }
+
+  if (!res.ok || data?.ok === false) {
+    const err = new Error(data?.error || `Request failed (HTTP ${res.status}).`);
+    err.code = data?.code || 'REQUEST_FAILED';
+    err.lossyWarning = data?.lossy_warning || null;
+    err.details = data;
+    throw err;
+  }
+  return data;
+}
+
+export async function checkHealth() {
+  const res = await fetch(`${API_BASE}/api/health`);
+  return handleResponse(res);
+}
+
+export async function inspectImage(file) {
+  const form = new FormData();
+  form.append('image', file);
+  const res = await fetch(`${API_BASE}/api/inspect`, { method: 'POST', body: form });
+  return handleResponse(res);
+}
+
+export async function hideSecret({ image, password, message, secretFile, outputFormat = 'PNG' }) {
+  const form = new FormData();
+  form.append('image', image);
+  form.append('password', password);
+  if (message) form.append('message', message);
+  if (secretFile) form.append('secret_file', secretFile);
+  if (outputFormat) form.append('output_format', outputFormat);
+
+  const res = await fetch(`${API_BASE}/api/hide`, { method: 'POST', body: form });
+  return handleResponse(res);
+}
+
+export async function revealSecret({ image, password }) {
+  const form = new FormData();
+  form.append('image', image);
+  form.append('password', password);
+
+  const res = await fetch(`${API_BASE}/api/reveal`, { method: 'POST', body: form });
+  return handleResponse(res);
+}
+
+export async function analyzeXRay({ image, bitPlane = 0, mode = 'minimal' }) {
+  const form = new FormData();
+  form.append('image', image);
+  form.append('bit_plane', String(bitPlane));
+  form.append('mode', mode);
+
+  const res = await fetch(`${API_BASE}/api/xray`, { method: 'POST', body: form });
+  return handleResponse(res);
+}
+
+export async function hashImage({ image, expectedHash = '' }) {
+  const form = new FormData();
+  form.append('image', image);
+  if (expectedHash.trim()) {
+    form.append('expected_hash', expectedHash.trim());
+  }
+
+  const res = await fetch(`${API_BASE}/api/integrity/hash`, { method: 'POST', body: form });
+  return handleResponse(res);
+}
+
+export async function compareIntegrityImages({ originalImage, comparisonImage }) {
+  const form = new FormData();
+  form.append('original_image', originalImage);
+  form.append('comparison_image', comparisonImage);
+
+  const res = await fetch(`${API_BASE}/api/integrity/compare`, { method: 'POST', body: form });
+  return handleResponse(res);
+}
+
+export function formatBytes(bytes) {
+  if (bytes == null || Number.isNaN(bytes)) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function base64ToBlob(base64, mimeType = 'application/octet-stream') {
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+}
+
+export function base64ToFile(base64, filename, mimeType = 'image/png') {
+  const blob = base64ToBlob(base64, mimeType);
+  return new File([blob], filename, { type: mimeType });
+}
+
+export function downloadBase64File(base64, filename, mimeType = 'application/octet-stream') {
+  const blob = base64ToBlob(base64, mimeType);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function evaluatePasswordStrength(password) {
+  if (!password) {
+    return { score: 0, label: 'Enter a password', color: 'bg-slate-700', textColor: 'text-slate-400', checks: {} };
+  }
+  const checks = {
+    length8: password.length >= 8,
+    length12: password.length >= 12,
+    upper: /[A-Z]/.test(password),
+    lower: /[a-z]/.test(password),
+    digit: /\d/.test(password),
+    symbol: /[^A-Za-z0-9]/.test(password),
+  };
+
+  let points = 0;
+  if (password.length >= 6) points += 1;
+  if (checks.length8) points += 1;
+  if (checks.length12) points += 1;
+  if (checks.upper && checks.lower) points += 1;
+  if (checks.digit) points += 1;
+  if (checks.symbol) points += 1;
+
+  if (points <= 2) {
+    return { score: 1, label: 'Weak', color: 'bg-rose-500', textColor: 'text-rose-400', checks };
+  }
+  if (points <= 3) {
+    return { score: 2, label: 'Fair', color: 'bg-amber-400', textColor: 'text-amber-300', checks };
+  }
+  if (points <= 4) {
+    return { score: 3, label: 'Strong', color: 'bg-blue-400', textColor: 'text-blue-300', checks };
+  }
+  return { score: 4, label: 'Very Strong', color: 'bg-emerald-400', textColor: 'text-emerald-300', checks };
+}

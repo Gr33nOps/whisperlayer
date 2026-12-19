@@ -1,0 +1,24 @@
+import React from 'react';
+import { BrandMark } from './Navbar';
+
+export default function Footer({ onNavigate }) {
+  return (
+    <footer className="border-t border-white/[0.08] bg-[#090a0c]">
+      <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 text-sm">
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="inline-flex items-center gap-2 font-display font-medium text-paper hover:text-[#e8a838] transition-colors"
+        >
+          <BrandMark size={18} />
+          WhisperLayer
+        </button>
+
+        <span className="text-ash">Privacy is not an illusion.</span>
+      </div>
+    </footer>
+  );
+}

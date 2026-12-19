@@ -1,0 +1,196 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #090a0c;
+    color: #f2f0eb;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    caret-color: #e8a838;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  a,
+  button {
+    text-underline-offset: 4px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: rgba(232, 168, 56, 0.28);
+    color: #f2f0eb;
+  }
+
+  :where(a, button, input, select, textarea, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid #e8a838;
+    outline-offset: 2px;
+  }
+}
+
+/* Single-declaration matte elevation: crisp border, zero decorative backdrop blur */
+.wl-surface {
+  background-color: #111317;
+  border: 1px solid rgba(242, 240, 235, 0.1);
+  border-radius: 0.75rem;
+}
+
+.wl-input {
+  min-height: 2.85rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(242, 240, 235, 0.15);
+  background-color: #0c0d10;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9375rem;
+  color: #f2f0eb;
+  caret-color: #e8a838;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wl-input::placeholder {
+  color: #8b8981;
+}
+
+.wl-input:focus {
+  outline: none;
+  border-color: #e8a838;
+  background-color: #0f1116;
+}
+
+/* Tactile primary action — warm paper on darkroom ground */
+.wl-btn-primary {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #f2f0eb;
+  background-color: #f2f0eb;
+  padding: 0 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #090a0c;
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wl-btn-primary:hover:not(:disabled) {
+  background-color: #e8a838;
+  border-color: #e8a838;
+  color: #090a0c;
+}
+
+.wl-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.wl-btn-primary:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Quiet architectural secondary control */
+.wl-btn-secondary {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(242, 240, 235, 0.18);
+  background-color: #111317;
+  padding: 0 1.2rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #f2f0eb;
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wl-btn-secondary:hover:not(:disabled) {
+  border-color: rgba(232, 168, 56, 0.6);
+  background-color: rgba(232, 168, 56, 0.08);
+}
+
+.wl-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.wl-btn-secondary:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Optical exposure sweep for active crypto / embedding operations */
+@keyframes scanSweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(380%);
+  }
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090a0c;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(242, 240, 235, 0.18);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 168, 56, 0.55);
+}
+
+/* Intentional reduced-motion path: remove spatial travel, keep legible opacity/color feedback */
+@media (prefers-reduced-motion: reduce) {
+  .animate-scan-sweep {
+    animation: none !important;
+  }
+
+  html {
+    scroll-behavior: auto !important;
+  }
+}

@@ -259,7 +259,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
           </div>
 
           {/* Bit plane depth + zoom strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-y border-white/[0.08] py-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 border-y border-white/[0.08] py-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-ash">
               <span className="shrink-0">Bit plane</span>
               <div className="grid grid-cols-8 gap-1 sm:flex">

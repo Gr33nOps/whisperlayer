@@ -92,7 +92,7 @@ export default function DropZone({
           {loading ? 'Reading image…' : selectedFile?.name || title}
         </span>
 
-        <span className="max-w-full truncate font-mono text-xs tabular-nums text-ash">
+        <span className="max-w-full font-mono text-xs tabular-nums text-ash leading-snug break-words">
           {metadata
             ? `${metadata.format} · ${metadata.width} × ${metadata.height} · ${formatBytes(metadata.file_size)}`
             : selectedFile

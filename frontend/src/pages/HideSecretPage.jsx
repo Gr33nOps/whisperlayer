@@ -453,7 +453,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                   <label className="block text-sm font-medium text-paper mb-2">
                     Encryption password
                   </label>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                     <div className="relative">
                       <input
                         aria-label="Password"

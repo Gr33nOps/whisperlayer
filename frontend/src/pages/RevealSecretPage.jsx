@@ -116,7 +116,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
         <form onSubmit={handleReveal} className="md:col-span-5 space-y-4">
           <DropZone
             title="Choose a WhisperLayer image"
-            subtitle="Original lossless PNG, BMP, or TIFF"
+            subtitle="Lossless PNG, BMP, or TIFF"
             selectedFile={imageFile}
             previewUrl={previewUrl}
             metadata={metadata}

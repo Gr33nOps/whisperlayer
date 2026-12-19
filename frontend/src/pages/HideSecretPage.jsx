@@ -321,6 +321,23 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                       setConversionWarning(null);
                     }}
                   />
+                  {!imageFile && !inspecting && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await fetch('/sample-dusk.jpg');
+                          const blob = await res.blob();
+                          handleImageSelect(new File([blob], 'sample-dusk.jpg', { type: 'image/jpeg' }));
+                        } catch {
+                          setError('Could not load sample photo.');
+                        }
+                      }}
+                      className="mt-2 text-xs text-ash hover:text-[#e8a838] transition-colors"
+                    >
+                      Try with sample photo (London dusk)
+                    </button>
+                  )}
                 </div>
 
                 {conversionWarning && (

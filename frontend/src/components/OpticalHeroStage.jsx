@@ -1,31 +1,52 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 
-const STAGE_W = 240;
-const STAGE_H = 156;
+const STAGE_W = 480;
+const STAGE_H = 320;
 
 /**
- * Interactive optical pixel stage on Home:
- * - Left side of shutter: clean architectural light-study carrier image.
- * - Right side of shutter: true Bit-0 (LSB) plane where embedded payload bits
- *   render in crisp tungsten amber against quiet monochrome carrier bit noise.
- * - Dragging the shutter right moves the blade right 1:1 with zero inversion or lag.
+ * Interactive optical pixel stage on Home using a real dusk city photograph (/sample-dusk.jpg):
+ * - Left side of shutter: the real carrier photograph (visually unchanged by LSB embedding).
+ * - Right side of shutter: its actual Bit-0 (LSB) plane with embedded phrase bits highlighted
+ *   in tungsten amber across the top rows against monochrome darkroom carrier bit grain.
+ * - Dragging right moves the shutter blade right 1:1 with zero inversion or lag.
  */
 export default function OpticalHeroStage() {
   const [sampleText, setSampleText] = useState('meet at dusk');
-  // split = exact horizontal divider % from left (0 = full Bit 0, 50 = split, 100 = full Visible)
-  const [split, setSplit] = useState(52);
+  const [split, setSplit] = useState(54);
   const [animateSplit, setAnimateSplit] = useState(false);
-  const [hoverPos, setHoverPos] = useState({ x: 36, y: 18 });
+  const [hoverPos, setHoverPos] = useState({ x: 96, y: 24 });
   const [isHovering, setIsHovering] = useState(false);
+  const [basePixels, setBasePixels] = useState(null);
 
   const visibleCanvasRef = useRef(null);
   const lsbCanvasRef = useRef(null);
-  const pixelBufRef = useRef(null);
+  const encodedBufRef = useRef(null);
 
+  // Load the real dusk photograph once into an exact 480x320 RGBA pixel buffer
+  useEffect(() => {
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled) return;
+      const scratch = document.createElement('canvas');
+      scratch.width = STAGE_W;
+      scratch.height = STAGE_H;
+      const ctx = scratch.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, STAGE_W, STAGE_H);
+      setBasePixels(ctx.getImageData(0, 0, STAGE_W, STAGE_H).data);
+    };
+    img.src = '/sample-dusk.jpg';
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Build whitened WLYR-like bit stream from user's live test phrase
   const embeddedBits = useMemo(() => {
     const bytes = new TextEncoder().encode(sampleText || ' ');
-    const bits = [0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0]; // "WL" header
+    const bits = [0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0]; // "WL"
     for (let i = 0; i < bytes.length; i += 1) {
       const b = bytes[i] ^ ((i * 73 + 193) & 0xff);
       for (let shift = 7; shift >= 0; shift -= 1) {
@@ -35,7 +56,9 @@ export default function OpticalHeroStage() {
     return bits;
   }, [sampleText]);
 
+  // Write real embedded bits into the photograph's RGB Bit-0 plane and render both canvases
   useEffect(() => {
+    if (!basePixels) return;
     const visCanvas = visibleCanvasRef.current;
     const lsbCanvas = lsbCanvasRef.current;
     if (!visCanvas || !lsbCanvas) return;
@@ -47,88 +70,71 @@ export default function OpticalHeroStage() {
     const visData = visCtx.createImageData(STAGE_W, STAGE_H);
     const lsbData = lsbCtx.createImageData(STAGE_W, STAGE_H);
 
+    // Scale visual payload band proportionally to phrase length so typing visibly expands the embedded rows
+    const totalPayloadBits = Math.min(STAGE_W * STAGE_H * 3, embeddedBits.length * 190);
     let bitIdx = 0;
-    // Scale payload band proportionally to message length so typing visibly expands the amber LSB rows
-    const totalPayloadBits = Math.min(STAGE_W * STAGE_H * 3, embeddedBits.length * 42);
 
-    for (let y = 0; y < STAGE_H; y += 1) {
-      for (let x = 0; x < STAGE_W; x += 1) {
-        const idx = (y * STAGE_W + x) * 4;
-        const nx = x / STAGE_W;
-        const ny = y / STAGE_H;
+    for (let i = 0, p = 0; i < basePixels.length; i += 4, p += 1) {
+      let r = basePixels[i];
+      let g = basePixels[i + 1];
+      let b = basePixels[i + 2];
 
-        // Crisp architectural studio lighting composition (monochrome slate + warm silver highlight + clean diagonal light beam)
-        const beam = Math.exp(-Math.pow((nx - 0.62 + (ny - 0.5) * 0.42) * 3.1, 2));
-        const orb = Math.max(0, 1 - Math.hypot((nx - 0.52) * 1.45, (ny - 0.44) * 1.35) * 1.28);
-        const stepBand = ny > 0.64 ? (ny - 0.64) * 34 : 0;
+      const inPayloadBand = p * 3 < totalPayloadBits;
 
-        // Subtle deterministic architectural dither so natural LSBs show subtle organic texture (not ugly stripes)
-        const grain = (((x * 37 + y * 91) ^ (x * y)) & 7) - 3;
-
-        const baseLum = 20 + beam * 122 + orb * 64 - stepBand + grain * 0.6;
-        let r = Math.max(14, Math.min(238, Math.round(baseLum * 1.06)));
-        let g = Math.max(14, Math.min(234, Math.round(baseLum * 1.0)));
-        let b = Math.max(16, Math.min(226, Math.round(baseLum * 0.94 + (1 - ny) * 10)));
-
-        const inPayloadBand = (y * STAGE_W + x) * 3 < totalPayloadBits;
-
-        if (bitIdx < totalPayloadBits) {
-          r = (r & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
-          bitIdx += 1;
-        }
-        if (bitIdx < totalPayloadBits) {
-          g = (g & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
-          bitIdx += 1;
-        }
-        if (bitIdx < totalPayloadBits) {
-          b = (b & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
-          bitIdx += 1;
-        }
-
-        visData.data[idx] = r;
-        visData.data[idx + 1] = g;
-        visData.data[idx + 2] = b;
-        visData.data[idx + 3] = 255;
-
-        // Refined darkroom Bit-0 rendering (strictly monochrome charcoal/silver + tungsten amber for hidden bits — zero rainbow static)
-        const bitSum = (r & 1) + (g & 1) + (b & 1); // 0..3
-        if (inPayloadBand) {
-          if (bitSum >= 2) {
-            lsbData.data[idx] = 232;
-            lsbData.data[idx + 1] = 168;
-            lsbData.data[idx + 2] = 56;
-          } else if (bitSum === 1) {
-            lsbData.data[idx] = 104;
-            lsbData.data[idx + 1] = 76;
-            lsbData.data[idx + 2] = 30;
-          } else {
-            lsbData.data[idx] = 15;
-            lsbData.data[idx + 1] = 16;
-            lsbData.data[idx + 2] = 19;
-          }
-        } else {
-          // Subtle tonal carrier Bit-0 grain in matte darkroom graphite
-          const shade = bitSum === 0 ? 14 : bitSum === 1 ? 34 : bitSum === 2 ? 64 : 112;
-          lsbData.data[idx] = shade;
-          lsbData.data[idx + 1] = shade;
-          lsbData.data[idx + 2] = Math.round(shade * 0.96);
-        }
-        lsbData.data[idx + 3] = 255;
+      if (bitIdx < totalPayloadBits) {
+        r = (r & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
+        bitIdx += 1;
       }
+      if (bitIdx < totalPayloadBits) {
+        g = (g & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
+        bitIdx += 1;
+      }
+      if (bitIdx < totalPayloadBits) {
+        b = (b & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
+        bitIdx += 1;
+      }
+
+      visData.data[i] = r;
+      visData.data[i + 1] = g;
+      visData.data[i + 2] = b;
+      visData.data[i + 3] = 255;
+
+      const bitSum = (r & 1) + (g & 1) + (b & 1); // 0..3
+      if (inPayloadBand) {
+        if (bitSum >= 2) {
+          lsbData.data[i] = 232;
+          lsbData.data[i + 1] = 168;
+          lsbData.data[i + 2] = 56;
+        } else if (bitSum === 1) {
+          lsbData.data[i] = 104;
+          lsbData.data[i + 1] = 76;
+          lsbData.data[i + 2] = 30;
+        } else {
+          lsbData.data[i] = 14;
+          lsbData.data[i + 1] = 15;
+          lsbData.data[i + 2] = 18;
+        }
+      } else {
+        const shade = bitSum === 0 ? 12 : bitSum === 1 ? 34 : bitSum === 2 ? 68 : 118;
+        lsbData.data[i] = shade;
+        lsbData.data[i + 1] = shade;
+        lsbData.data[i + 2] = Math.round(shade * 0.96);
+      }
+      lsbData.data[i + 3] = 255;
     }
 
     visCtx.putImageData(visData, 0, 0);
     lsbCtx.putImageData(lsbData, 0, 0);
-    pixelBufRef.current = visData.data;
-  }, [embeddedBits]);
+    encodedBufRef.current = visData.data;
+  }, [basePixels, embeddedBits]);
 
   const inspectedRgb = useMemo(() => {
-    const buf = pixelBufRef.current;
-    if (!buf) return [124, 118, 110];
+    const buf = encodedBufRef.current;
+    if (!buf) return [188, 174, 162];
     const i = (hoverPos.y * STAGE_W + hoverPos.x) * 4;
     return [buf[i] ?? 0, buf[i + 1] ?? 0, buf[i + 2] ?? 0];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoverPos, embeddedBits]);
+  }, [hoverPos, basePixels, embeddedBits]);
 
   const toBin = (n) => n.toString(2).padStart(8, '0');
 
@@ -201,15 +207,15 @@ export default function OpticalHeroStage() {
           ref={visibleCanvasRef}
           width={STAGE_W}
           height={STAGE_H}
-          className="absolute inset-0 size-full"
-          aria-label="Visible carrier image"
+          className="absolute inset-0 size-full object-cover"
+          aria-label="Visible carrier photograph"
         />
 
         <canvas
           ref={lsbCanvasRef}
           width={STAGE_W}
           height={STAGE_H}
-          className="absolute inset-0 size-full pixelated"
+          className="absolute inset-0 size-full object-cover pixelated"
           style={{
             clipPath: `inset(0 0 0 ${split}%)`,
             transition: animateSplit ? 'clip-path 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
@@ -231,7 +237,7 @@ export default function OpticalHeroStage() {
           </div>
         )}
 
-        {/* Physical Shutter Blade — tracks 1:1 left-to-right with pointer */}
+        {/* Physical Shutter Blade */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 w-px bg-[#e8a838]"
@@ -245,7 +251,7 @@ export default function OpticalHeroStage() {
           </span>
         </div>
 
-        {/* Clean corner tags that fade out if the divider passes over them */}
+        {/* Clean corner labels */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-3 top-3 flex justify-between text-[11px] font-medium"
@@ -275,7 +281,7 @@ export default function OpticalHeroStage() {
             setAnimateSplit(false);
             setSplit(Number(e.target.value));
           }}
-          aria-label="Slide between visible carrier and least significant bit plane"
+          aria-label="Slide between visible carrier photograph and least significant bit plane"
           className="absolute inset-0 size-full cursor-ew-resize opacity-0"
         />
       </div>

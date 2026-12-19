@@ -28,7 +28,7 @@ function HashRow({ label, text }) {
       <button
         type="button"
         onClick={copy}
-        className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[#e8a838] hover:underline"
+        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded px-2 text-xs text-[#e8a838] hover:underline"
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
         {copied ? 'Copied' : 'Copy'}
@@ -103,8 +103,8 @@ export default function IntegrityPage({ sharedArtifact }) {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1000px] px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
-      <div className="border-b border-white/[0.09] pb-6 mb-8 flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto w-full max-w-[1000px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+      <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
             Image integrity

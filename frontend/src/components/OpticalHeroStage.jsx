@@ -151,7 +151,7 @@ export default function OpticalHeroStage() {
       className="wl-surface overflow-hidden"
     >
       {/* Top instrument rail */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.09] px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.09] px-3.5 py-2.5 sm:px-4 text-xs">
         <span className="text-ash">Interactive sample · RGB Bit 0</span>
 
         <div className="flex items-center gap-3">
@@ -170,7 +170,7 @@ export default function OpticalHeroStage() {
                   key={label}
                   type="button"
                   onClick={() => jumpPreset(pos)}
-                  className={`rounded px-2 py-0.5 font-mono text-[11px] transition-colors ${
+                  className={`min-h-8 sm:min-h-7 rounded px-2.5 sm:px-2 font-mono text-[11px] transition-colors ${
                     active ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold' : 'text-ash hover:text-paper'
                   }`}
                 >
@@ -187,7 +187,7 @@ export default function OpticalHeroStage() {
 
       {/* Live dual-canvas shutter stage */}
       <div
-        className="relative aspect-[3/2] w-full overflow-hidden bg-[#0c0d10] select-none cursor-ew-resize"
+        className="relative aspect-[3/2] w-full overflow-hidden bg-[#0c0d10] select-none touch-none cursor-ew-resize"
         onPointerEnter={() => setIsHovering(true)}
         onPointerLeave={() => setIsHovering(false)}
         onPointerMove={(e) => {
@@ -246,7 +246,7 @@ export default function OpticalHeroStage() {
             transition: animateSplit ? 'left 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
           }}
         >
-          <span className="absolute top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
+          <span className="absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
             ‹›
           </span>
         </div>
@@ -288,10 +288,15 @@ export default function OpticalHeroStage() {
 
       {/* Live Controls & Real-Time Bit Readout */}
       <div className="divide-y divide-white/[0.08] border-t border-white/[0.09]">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3">
-          <label htmlFor="hero-sample-input" className="text-xs text-ash shrink-0">
-            Test phrase
-          </label>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-3.5 py-3 sm:px-4">
+          <div className="flex items-center justify-between sm:block">
+            <label htmlFor="hero-sample-input" className="text-xs text-ash shrink-0">
+              Test phrase
+            </label>
+            <span className="font-mono text-xs tabular-nums text-ash sm:hidden">
+              {embeddedBits.length} bits
+            </span>
+          </div>
           <input
             id="hero-sample-input"
             type="text"
@@ -299,11 +304,8 @@ export default function OpticalHeroStage() {
             value={sampleText}
             onChange={(e) => setSampleText(e.target.value)}
             placeholder="Type to shift the bit plane…"
-            className="wl-input !min-h-9 !py-1.5 !text-sm font-mono"
+            className="wl-input !min-h-10 sm:!min-h-9 !py-1.5 !text-[16px] sm:!text-sm font-mono"
           />
-          <span className="font-mono text-xs tabular-nums text-ash sm:hidden">
-            {embeddedBits.length} bits
-          </span>
         </div>
 
         <div className="grid grid-cols-3 divide-x divide-white/[0.08] font-mono text-xs tabular-nums">
@@ -314,8 +316,10 @@ export default function OpticalHeroStage() {
           ].map(([ch, val]) => {
             const bin = toBin(val);
             return (
-              <div key={ch} className="px-3 py-2.5 flex items-center justify-between gap-1">
-                <span className="text-ash">{ch}</span>
+              <div key={ch} className="px-2.5 sm:px-3 py-2.5 flex items-center justify-between gap-1">
+                <span className="text-ash">
+                  {ch} <span className="sm:hidden text-quiet">{val}</span>
+                </span>
                 <span className="text-quiet hidden sm:inline">{bin.slice(0, 7)}</span>
                 <span className="rounded bg-[#e8a838]/20 px-1.5 py-0.5 font-semibold text-[#e8a838]">
                   {bin.slice(7)}

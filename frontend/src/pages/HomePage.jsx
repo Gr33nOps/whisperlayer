@@ -31,36 +31,36 @@ const WORKBENCH_ROWS = [
 
 export default function HomePage({ onNavigate }) {
   return (
-    <div className="mx-auto max-w-[1220px] px-5 sm:px-8">
-      {/* ASYMMETRIC SPLIT HERO — Left typographic command, Right live working Bit-0 optical stage */}
-      <section className="grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-12">
+    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+      {/* ASYMMETRIC SPLIT HERO — Balanced single-column on phone/portrait tablet, 5/7 split on lg+ */}
+      <section className="grid items-center gap-8 pt-8 pb-12 sm:gap-10 sm:py-14 lg:grid-cols-12 lg:gap-12 lg:py-20">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.19, 1, 0.22, 1] }}
-          className="lg:col-span-5"
+          className="max-w-[600px] lg:max-w-none lg:col-span-5"
         >
-          <h1 className="font-display text-[clamp(2.5rem,5.4vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.04em] text-paper">
+          <h1 className="font-display text-[clamp(2.25rem,8.5vw,4.25rem)] font-bold leading-[1.03] tracking-[-0.04em] text-paper">
             Hide secrets.
             <br />
             <span className="text-ash">Reveal nothing.</span>
           </h1>
 
-          <p className="mt-5 max-w-[40ch] text-[15px] leading-relaxed text-ash">
+          <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-ash sm:mt-5">
             Encrypt messages and small files with AES-256-GCM, then write the ciphertext into the
             least significant bit of lossless image pixels.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" className="wl-btn-primary" onClick={() => onNavigate('hide')}>
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
+            <button type="button" className="wl-btn-primary w-full sm:w-auto" onClick={() => onNavigate('hide')}>
               Hide a secret
             </button>
-            <button type="button" className="wl-btn-secondary" onClick={() => onNavigate('reveal')}>
+            <button type="button" className="wl-btn-secondary w-full sm:w-auto" onClick={() => onNavigate('reveal')}>
               Reveal a secret
             </button>
           </div>
 
-          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[0.09] pt-6 text-xs">
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[0.09] pt-5 sm:mt-10 sm:pt-6 text-xs">
             <div>
               <dt className="text-quiet">Cipher</dt>
               <dd className="mt-1 font-mono text-paper">AES-256-GCM + Scrypt</dd>
@@ -72,38 +72,38 @@ export default function HomePage({ onNavigate }) {
           </dl>
         </motion.div>
 
-        <div className="lg:col-span-7">
+        <div className="w-full max-w-[680px] lg:max-w-none lg:col-span-7">
           <OpticalHeroStage />
         </div>
       </section>
 
-      {/* ARCHITECTURAL WORKBENCH LEDGER (No generic 3-card trio; hairline divide-y rows) */}
-      <section className="border-t border-white/[0.09] py-14 sm:py-16">
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-4">
+      {/* ARCHITECTURAL WORKBENCH LEDGER */}
+      <section className="border-t border-white/[0.09] py-10 sm:py-14 lg:py-16">
+        <div className="grid gap-6 md:grid-cols-12 md:gap-8">
+          <div className="md:col-span-4">
             <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-paper">
               Four tools, zero server uploads.
             </h2>
-            <p className="mt-2.5 max-w-[32ch] text-sm leading-relaxed text-ash">
+            <p className="mt-2.5 max-w-[34ch] text-sm leading-relaxed text-ash">
               JPEG, WebP, and GIF uploads convert automatically to lossless PNG before embedding so
               compression never wipes hidden bits.
             </p>
           </div>
 
-          <div className="divide-y divide-white/[0.09] border-t border-b border-white/[0.09] lg:col-span-8">
+          <div className="divide-y divide-white/[0.09] border-t border-b border-white/[0.09] md:col-span-8">
             {WORKBENCH_ROWS.map((row) => (
               <button
                 key={row.name}
                 type="button"
                 onClick={() => onNavigate(row.page)}
-                className="group block w-full py-5 text-left transition-colors hover:bg-white/[0.02] px-2 -mx-2 rounded-lg"
+                className="group block w-full py-4 sm:py-5 text-left transition-colors hover:bg-white/[0.02] px-2 -mx-2 rounded-lg"
               >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 transition-transform duration-200 ease-out group-hover:translate-x-1.5">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 transition-transform duration-200 ease-out group-hover:translate-x-1.5">
                   <div className="min-w-0">
-                    <span className="font-display text-lg font-medium text-paper group-hover:text-[#e8a838] transition-colors">
+                    <span className="font-display text-base sm:text-lg font-medium text-paper group-hover:text-[#e8a838] transition-colors">
                       {row.name}
                     </span>
-                    <p className="mt-1 text-sm text-ash">{row.detail}</p>
+                    <p className="mt-1 text-sm text-ash leading-relaxed">{row.detail}</p>
                   </div>
                   <span className="shrink-0 font-mono text-xs text-quiet group-hover:text-paper transition-colors">
                     {row.meta}

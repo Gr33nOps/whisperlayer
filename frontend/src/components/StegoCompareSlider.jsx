@@ -12,7 +12,7 @@ export default function StegoCompareSlider({
 
   return (
     <div
-      className={`relative isolate select-none overflow-hidden rounded-lg border border-white/[0.12] bg-[#0c0d10] ${
+      className={`relative isolate select-none touch-none overflow-hidden rounded-lg border border-white/[0.12] bg-[#0c0d10] ${
         className || 'aspect-[16/9]'
       }`}
     >
@@ -41,7 +41,7 @@ export default function StegoCompareSlider({
         className="pointer-events-none absolute inset-y-0 w-px bg-[#e8a838]"
         style={{ left: `${split}%` }}
       >
-        <span className="absolute top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
+        <span className="absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
           ‹›
         </span>
       </div>

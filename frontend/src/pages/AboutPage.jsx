@@ -64,7 +64,7 @@ function InteractiveLsbFlipper() {
                   <button
                     type="button"
                     onClick={() => setBits((prev) => ({ ...prev, [k]: prev[k] ^ 1 }))}
-                    className="rounded border border-[#e8a838] bg-[#e8a838]/15 px-2 py-0.5 font-semibold text-[#e8a838] hover:bg-[#e8a838] hover:text-[#090a0c] transition-colors"
+                    className="min-h-8 min-w-8 rounded border border-[#e8a838] bg-[#e8a838]/15 px-2.5 py-0.5 font-semibold text-[#e8a838] hover:bg-[#e8a838] hover:text-[#090a0c] transition-colors"
                   >
                     {bin.slice(7)}
                   </button>
@@ -83,7 +83,7 @@ function InteractiveLsbFlipper() {
 
 export default function AboutPage({ onNavigate }) {
   return (
-    <section className="mx-auto w-full max-w-[1000px] px-5 pt-10 pb-20 sm:px-8 sm:pt-14 space-y-10">
+    <section className="mx-auto w-full max-w-[1000px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14 space-y-8 sm:space-y-10">
       <div className="border-b border-white/[0.09] pb-6">
         <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
           How WhisperLayer works
@@ -130,7 +130,7 @@ export default function AboutPage({ onNavigate }) {
           <span className="font-mono text-xs text-quiet">40-byte header + ciphertext</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.09] rounded-lg border border-white/[0.09] bg-[#111317] font-mono text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-px overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.09] font-mono text-xs">
           {[
             ['Magic', '"WLYR"', '4 B'],
             ['Meta', 'v1 · Scrypt', '4 B'],
@@ -139,7 +139,7 @@ export default function AboutPage({ onNavigate }) {
             ['Length', 'uint32', '4 B'],
             ['Cipher', 'AES-GCM', 'N + 16 B'],
           ].map(([k, v, sz]) => (
-            <div key={k} className="p-3">
+            <div key={k} className="bg-[#111317] p-3">
               <div className="text-[11px] text-[#e8a838]">{k}</div>
               <div className="mt-1 text-paper">{v}</div>
               <div className="mt-0.5 text-[11px] text-quiet">{sz}</div>

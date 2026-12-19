@@ -204,8 +204,8 @@ export default function ImageXRayPage({ sharedArtifact }) {
   const signature = analysis?.statistics?.whisperlayer_signature;
 
   return (
-    <section className="mx-auto w-full max-w-[1220px] px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
-      <div className="border-b border-white/[0.09] pb-6 mb-7 flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+      <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-7 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
             Image X-Ray
@@ -221,18 +221,22 @@ export default function ImageXRayPage({ sharedArtifact }) {
             onClick={() =>
               inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalPreviewUrl)
             }
-            className="text-sm text-[#e8a838] hover:underline"
+            className="min-h-10 text-sm text-[#e8a838] hover:underline"
           >
             Inspect last encoded image
           </button>
         )}
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_272px] lg:grid-cols-[minmax(0,1fr)_310px]">
         {/* LEFT: Optical Bit-Plane Viewport */}
         <div className="min-w-0 space-y-4">
-          {/* Channel / Bit-plane buttons with real miniature preview swatches */}
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="X-Ray view">
+          {/* Channel / Bit-plane buttons: single-row horizontal swipe strip on mobile, wrapped on sm+ */}
+          <div
+            className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            role="group"
+            aria-label="X-Ray view"
+          >
             {VIEW_SPECS.map((item) => {
               const active = view === item.id;
               return (
@@ -241,7 +245,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setView(item.id)}
-                  className={`inline-flex min-h-9 items-center gap-2 rounded-md border px-3 text-xs sm:text-sm font-medium transition-colors ${
+                  className={`inline-flex min-h-10 sm:min-h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                     active
                       ? 'border-[#e8a838] bg-[#e8a838]/12 text-paper'
                       : 'border-white/[0.1] bg-[#111317] text-ash hover:border-white/25 hover:text-paper'
@@ -255,16 +259,16 @@ export default function ImageXRayPage({ sharedArtifact }) {
           </div>
 
           {/* Bit plane depth + zoom strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/[0.08] py-3">
-            <div className="flex items-center gap-2.5 text-xs text-ash">
-              <span>Bit plane</span>
-              <div className="flex gap-1">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-y border-white/[0.08] py-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-ash">
+              <span className="shrink-0">Bit plane</span>
+              <div className="grid grid-cols-8 gap-1 sm:flex">
                 {[0, 1, 2, 3, 4, 5, 6, 7].map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setPlane(p)}
-                    className={`grid size-7 place-items-center rounded font-mono text-xs transition-colors ${
+                    className={`grid h-9 sm:size-7 place-items-center rounded font-mono text-xs transition-colors ${
                       plane === p
                         ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
                         : 'border border-white/10 text-ash hover:text-paper'
@@ -277,7 +281,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-1" role="group" aria-label="Image zoom">
+            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-1" role="group" aria-label="Image zoom">
               {[1, 2, 4].map((z) => (
                 <button
                   key={z}
@@ -287,7 +291,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
                     setZoom(z);
                     setPosition(null);
                   }}
-                  className={`min-h-8 rounded px-2.5 font-mono text-xs transition-colors ${
+                  className={`min-h-9 sm:min-h-8 rounded px-2.5 font-mono text-xs transition-colors ${
                     zoom === z
                       ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
                       : 'border border-white/10 text-ash hover:text-paper'
@@ -304,7 +308,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="relative mx-auto w-full overflow-hidden rounded-lg border border-white/[0.12] bg-[#0c0d10]"
+              className="relative mx-auto w-full touch-none overflow-hidden rounded-lg border border-white/[0.12] bg-[#0c0d10]"
               style={{
                 aspectRatio: w / h,
                 maxWidth: `${Math.min(820, Math.max(240, (520 * w) / h))}px`,
@@ -447,6 +451,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
                     {axis.toUpperCase()}
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       max={(axis === 'x' ? w : h) - 1}
                       value={cursor[axis]}
@@ -458,7 +463,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
                         );
                         setPosition({ ...cursor, [axis]: val });
                       }}
-                      className="wl-input mt-1 !min-h-9 !px-2.5 !py-1 font-mono text-xs tabular-nums"
+                      className="wl-input mt-1 !min-h-10 sm:!min-h-9 !px-2.5 !py-1 font-mono text-[16px] sm:text-xs tabular-nums"
                     />
                   </label>
                 ))}

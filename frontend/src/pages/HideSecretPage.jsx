@@ -171,7 +171,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1120px] px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
+    <section className="mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
       <AnimatePresence mode="wait">
         {result ? (
           <motion.div
@@ -192,10 +192,10 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                   uncompressed so its hidden pixels survive transfer.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:flex-wrap">
                 <button
                   type="button"
-                  className="wl-btn-primary"
+                  className="wl-btn-primary col-span-2 sm:col-span-1"
                   onClick={() =>
                     downloadBase64File(
                       result.encoded_image_base64,
@@ -224,7 +224,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-2 text-sm text-ash hover:text-paper transition-colors"
+                  className="col-span-2 sm:col-span-1 min-h-10 px-2 text-sm text-ash hover:text-paper transition-colors"
                 >
                   Hide another
                 </button>
@@ -238,8 +238,8 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
               </div>
             )}
 
-            <div className="grid gap-8 lg:grid-cols-12 items-start">
-              <div className="lg:col-span-8">
+            <div className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start">
+              <div className="md:col-span-7 lg:col-span-8">
                 <StegoCompareSlider
                   leftImage={result.original_preview_url}
                   rightImage={result.encoded_preview_url}
@@ -248,7 +248,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                 />
               </div>
 
-              <div className="lg:col-span-4 divide-y divide-white/[0.09] border-t border-b border-white/[0.09]">
+              <div className="md:col-span-5 lg:col-span-4 divide-y divide-white/[0.09] border-t border-b border-white/[0.09]">
                 {[
                   ['Dimensions', `${result.encoded_metadata.width} × ${result.encoded_metadata.height}`],
                   ['Original size', formatBytes(result.original_metadata.file_size)],
@@ -300,10 +300,10 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
 
             <form
               onSubmit={handleSubmit}
-              className="grid gap-8 lg:grid-cols-12 items-start"
+              className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start"
             >
               {/* LEFT BENCH: Cover image, capacity meter, carrier format */}
-              <div className="lg:col-span-5 space-y-4">
+              <div className="md:col-span-5 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-paper mb-2">Cover image</label>
                   <DropZone
@@ -374,13 +374,13 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
 
                     <div className="flex items-center justify-between py-3.5">
                       <span className="text-xs text-ash">Output carrier</span>
-                      <div className="inline-flex gap-1">
+                      <div className="inline-flex gap-1.5">
                         {(engineMode === 'python' ? ['PNG', 'BMP', 'TIFF'] : ['PNG', 'BMP']).map((fmt) => (
                           <button
                             key={fmt}
                             type="button"
                             onClick={() => setOutputFormat(fmt)}
-                            className={`rounded px-2.5 py-1 font-mono text-xs transition-colors ${
+                            className={`min-h-9 rounded px-3 font-mono text-xs transition-colors ${
                               outputFormat === fmt
                                 ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
                                 : 'border border-white/12 text-ash hover:text-paper'
@@ -396,7 +396,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
               </div>
 
               {/* RIGHT BENCH: Secret payload, password, submit */}
-              <div className="lg:col-span-7 wl-surface p-5 sm:p-6 space-y-5">
+              <div className="md:col-span-7 wl-surface p-4 sm:p-6 space-y-5">
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label htmlFor="secret-message" className="text-sm font-medium text-paper">

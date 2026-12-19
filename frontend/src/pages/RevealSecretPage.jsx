@@ -89,8 +89,8 @@ export default function RevealSecretPage({ sharedArtifact }) {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1120px] px-5 pt-10 pb-20 sm:px-8 sm:pt-14">
-      <div className="border-b border-white/[0.09] pb-6 mb-8 flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto w-full max-w-[1120px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+      <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
             Reveal a secret
@@ -104,16 +104,16 @@ export default function RevealSecretPage({ sharedArtifact }) {
           <button
             type="button"
             onClick={() => handleImageSelect(sharedArtifact.encodedFile)}
-            className="text-sm text-[#e8a838] hover:underline"
+            className="min-h-10 text-sm text-[#e8a838] hover:underline"
           >
             Use last encoded image
           </button>
         )}
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12 items-start">
+      <div className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start">
         {/* LEFT: Upload & Password Form */}
-        <form onSubmit={handleReveal} className="lg:col-span-5 space-y-4">
+        <form onSubmit={handleReveal} className="md:col-span-5 space-y-4">
           <DropZone
             title="Choose a WhisperLayer image"
             subtitle="Original lossless PNG, BMP, or TIFF"
@@ -179,7 +179,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
         </form>
 
         {/* RIGHT: Recovered Output Stage */}
-        <div className="lg:col-span-7">
+        <div className="md:col-span-7">
           <AnimatePresence mode="wait">
             {recovered ? (
               <motion.div
@@ -264,7 +264,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
                 key="empty"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex min-h-[260px] items-center justify-center rounded-xl border border-white/[0.08] bg-[#111317]/40 p-8 text-center text-sm text-quiet"
+                className="hidden md:flex min-h-[260px] items-center justify-center rounded-xl border border-white/[0.08] bg-[#111317]/40 p-8 text-center text-sm text-quiet"
               >
                 Recovered text and attached files will appear here after AES-256-GCM authentication.
               </motion.div>

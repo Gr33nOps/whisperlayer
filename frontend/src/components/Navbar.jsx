@@ -28,7 +28,7 @@ export function BrandMark({ size = 22 }) {
   );
 }
 
-export default function Navbar({ activePage, onNavigate, backendOnline }) {
+export default function Navbar({ activePage, onNavigate, engineMode }) {
   const go = (id) => {
     onNavigate(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -80,33 +80,25 @@ export default function Navbar({ activePage, onNavigate, backendOnline }) {
           })}
         </nav>
 
-        {/* Quiet live local engine telemetry */}
+        {/* Quiet live engine telemetry */}
         <div
           className="order-2 inline-flex items-center gap-2 text-xs font-mono lg:order-3"
-          title="Local Python Flask cryptography engine status"
+          title={
+            engineMode === 'python'
+              ? 'Connected to local Python Flask cryptography & steganography engine'
+              : 'Running WLYR v1 AES-256-GCM + Scrypt directly in your browser (zero uploads)'
+          }
         >
           <span
             className={`size-1.5 rounded-full ${
-              backendOnline === true
-                ? 'bg-[#4ac98b]'
-                : backendOnline === false
-                  ? 'bg-[#e05a52]'
-                  : 'bg-[#67655f]'
+              engineMode === 'connecting' ? 'bg-[#8b8981]' : 'bg-[#4ac98b]'
             }`}
           />
-          <span
-            className={
-              backendOnline === true
-                ? 'text-ash'
-                : backendOnline === false
-                  ? 'text-[#e05a52]'
-                  : 'text-quiet'
-            }
-          >
-            {backendOnline === true
+          <span className={engineMode === 'connecting' ? 'text-quiet' : 'text-ash'}>
+            {engineMode === 'python'
               ? 'Local engine'
-              : backendOnline === false
-                ? 'Engine offline'
+              : engineMode === 'browser'
+                ? 'On-device'
                 : 'Connecting'}
           </span>
         </div>

@@ -26,3 +26,12 @@ Thumbs.db
 # Logs & temp
 *.log
 tmp/
+
+.vercel
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

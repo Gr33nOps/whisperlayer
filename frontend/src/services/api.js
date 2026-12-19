@@ -1,10 +1,20 @@
+import {
+  browserAnalyzeXRay,
+  browserCompareImages,
+  browserHashImage,
+  browserHideSecret,
+  browserInspectImage,
+  browserRevealSecret,
+} from './browserEngine';
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+
+// 'python' when local/remote Flask API answers /api/health, 'browser' when hosted statically (e.g. Cloudflare Pages)
+let activeEngine = 'unknown';
 
 async function handleResponse(res) {
   if (res.status === 413) {
-    throw new Error(
-      'File exceeds the hosted upload limit (~4.5 MB on Vercel). Use a smaller image or run WhisperLayer locally for files up to 25 MB.'
-    );
+    throw new Error('File exceeds the server upload limit.');
   }
   let data = null;
   try {
@@ -23,12 +33,36 @@ async function handleResponse(res) {
   return data;
 }
 
-export async function checkHealth() {
-  const res = await fetch(`${API_BASE}/api/health`);
-  return handleResponse(res);
+export async function detectEngine() {
+  try {
+    const res = await fetch(`${API_BASE}/api/health`, {
+      signal: AbortSignal.timeout(2200),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.ok && json?.service === 'WhisperLayer') {
+        activeEngine = 'python';
+        return { mode: 'python', online: true };
+      }
+    }
+  } catch {
+    // No backend server reachable — switch seamlessly to in-browser WLYR v1 WebCrypto + Scrypt engine
+  }
+  activeEngine = 'browser';
+  return { mode: 'browser', online: true };
+}
+
+async function ensureEngine() {
+  if (activeEngine === 'unknown') {
+    await detectEngine();
+  }
+  return activeEngine;
 }
 
 export async function inspectImage(file) {
+  if ((await ensureEngine()) === 'browser') {
+    return browserInspectImage(file);
+  }
   const form = new FormData();
   form.append('image', file);
   const res = await fetch(`${API_BASE}/api/inspect`, { method: 'POST', body: form });
@@ -36,6 +70,9 @@ export async function inspectImage(file) {
 }
 
 export async function hideSecret({ image, password, message, secretFile, outputFormat = 'PNG' }) {
+  if ((await ensureEngine()) === 'browser') {
+    return browserHideSecret({ image, password, message, secretFile, outputFormat });
+  }
   const form = new FormData();
   form.append('image', image);
   form.append('password', password);
@@ -48,6 +85,9 @@ export async function hideSecret({ image, password, message, secretFile, outputF
 }
 
 export async function revealSecret({ image, password }) {
+  if ((await ensureEngine()) === 'browser') {
+    return browserRevealSecret({ image, password });
+  }
   const form = new FormData();
   form.append('image', image);
   form.append('password', password);
@@ -57,6 +97,9 @@ export async function revealSecret({ image, password }) {
 }
 
 export async function analyzeXRay({ image, bitPlane = 0, mode = 'minimal' }) {
+  if ((await ensureEngine()) === 'browser') {
+    return browserAnalyzeXRay({ image, bitPlane });
+  }
   const form = new FormData();
   form.append('image', image);
   form.append('bit_plane', String(bitPlane));
@@ -67,6 +110,9 @@ export async function analyzeXRay({ image, bitPlane = 0, mode = 'minimal' }) {
 }
 
 export async function hashImage({ image, expectedHash = '' }) {
+  if ((await ensureEngine()) === 'browser') {
+    return browserHashImage({ image, expectedHash });
+  }
   const form = new FormData();
   form.append('image', image);
   if (expectedHash.trim()) {
@@ -78,6 +124,9 @@ export async function hashImage({ image, expectedHash = '' }) {
 }
 
 export async function compareIntegrityImages({ originalImage, comparisonImage }) {
+  if ((await ensureEngine()) === 'browser') {
+    return browserCompareImages({ originalImage, comparisonImage });
+  }
   const form = new FormData();
   form.append('original_image', originalImage);
   form.append('comparison_image', comparisonImage);

@@ -1,8 +1,12 @@
 # WhisperLayer
 
+**Live app:** https://whisperlayer.gr33nops.workers.dev
+
 Hide encrypted text and small files inside lossless images, inspect pixel bit planes, and verify SHA-256 file integrity.
 
-Built with React, Vite, Tailwind CSS, Framer Motion, and a Python Flask backend (`cryptography`, `Pillow`, `NumPy`).
+Built with React, Vite, Tailwind CSS, Framer Motion, and a dual-engine `WLYR v1` architecture:
+- **Online (Cloudflare Workers):** Runs AES-256-GCM, Scrypt (`@noble/hashes`), zlib (`fflate`), lossless PNG/BMP encoding, X-Ray, and SHA-256 directly on-device in the browser — images never leave your machine and there is no serverless upload cap.
+- **Local (Ubuntu / Windows):** Automatically connects to the Python Flask backend (`cryptography`, `Pillow`, `NumPy`) when running locally, adding full TIFF support. Both engines read and write identical `WLYR v1` containers.
 
 ## What it does
 
@@ -77,11 +81,13 @@ npm run dev
 
 Covers AES-256-GCM + Scrypt round-trips, tampered ciphertext/AAD, Unicode messages, `.txt`/`.pdf` attachments, RGBA alpha preservation, PNG/BMP/TIFF carriers, JPEG/WEBP/GIF auto-conversion, capacity limits, X-Ray layers, SHA-256 comparisons, and all Flask endpoints.
 
-## Deployment (Vercel)
+## Deployment (Cloudflare Workers & Vercel)
 
-The repository includes `vercel.json`, root `requirements.txt`, and `api/index.py` to serve the Vite bundle and Flask API together on Vercel.
-
-> Note: Vercel serverless functions enforce a 4.5 MB request/response limit. For larger photos (up to 25 MB), run WhisperLayer locally.
+- **Cloudflare Workers Static Assets (primary live host):** Configured via `wrangler.jsonc`. Deploy updates with:
+  ```bash
+  cd frontend && npm run build && cd .. && npx wrangler deploy
+  ```
+- **Vercel:** Also includes `vercel.json`, root `requirements.txt`, and `api/index.py` if you prefer serving the Flask API alongside the Vite bundle on Vercel (subject to Vercel's 4.5 MB serverless payload limit).
 
 ## Project layout
 

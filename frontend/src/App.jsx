@@ -9,7 +9,7 @@ import RevealSecretPage from './pages/RevealSecretPage';
 import ImageXRayPage from './pages/ImageXRayPage';
 import IntegrityPage from './pages/IntegrityPage';
 import AboutPage from './pages/AboutPage';
-import { checkHealth } from './services/api';
+import { detectEngine } from './services/api';
 
 const VALID_PAGES = new Set(['home', 'hide', 'reveal', 'xray', 'integrity', 'about']);
 
@@ -21,7 +21,7 @@ function getInitialPage() {
 
 export default function App() {
   const [activePage, setActivePage] = useState(getInitialPage);
-  const [backendOnline, setBackendOnline] = useState(null);
+  const [engineMode, setEngineMode] = useState('connecting'); // 'python' | 'browser' | 'connecting'
   const [sharedArtifact, setSharedArtifact] = useState(null);
 
   const navigate = (page) => {
@@ -38,19 +38,11 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    const ping = async () => {
-      try {
-        await checkHealth();
-        if (active) setBackendOnline(true);
-      } catch {
-        if (active) setBackendOnline(false);
-      }
-    };
-    ping();
-    const timer = setInterval(ping, 15000);
+    detectEngine().then(({ mode }) => {
+      if (active) setEngineMode(mode);
+    });
     return () => {
       active = false;
-      clearInterval(timer);
     };
   }, []);
 
@@ -59,14 +51,7 @@ export default function App() {
       <div className="relative flex min-h-screen flex-col text-paper">
         <CursorBackground />
 
-        <Navbar activePage={activePage} onNavigate={navigate} backendOnline={backendOnline} />
-
-        {backendOnline === false && (
-          <div className="border-b border-[#e05a52]/40 bg-[#e05a52]/12 px-4 py-2 text-center text-xs text-paper">
-            Local Flask backend (<code className="font-mono">127.0.0.1:5000</code>) is offline.
-            Start <code className="font-mono">backend/app.py</code>.
-          </div>
-        )}
+        <Navbar activePage={activePage} onNavigate={navigate} engineMode={engineMode} />
 
         <main className="relative z-10 flex-1">
           <AnimatePresence mode="wait">

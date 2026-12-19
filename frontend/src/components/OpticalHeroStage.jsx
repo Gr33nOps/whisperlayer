@@ -1,18 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 
-const STAGE_W = 144;
-const STAGE_H = 96;
+const STAGE_W = 240;
+const STAGE_H = 156;
 
 /**
- * Authored focal interactive artifact in the Home hero.
- * Type any short phrase, flip between Visible / Split / Bit-0 X-Ray,
- * and glide the optical loupe over real pixels to read their RGB LSBs.
+ * Interactive optical pixel stage on Home:
+ * - Left side of shutter: clean architectural light-study carrier image.
+ * - Right side of shutter: true Bit-0 (LSB) plane where embedded payload bits
+ *   render in crisp tungsten amber against quiet monochrome carrier bit noise.
+ * - Dragging the shutter right moves the blade right 1:1 with zero inversion or lag.
  */
 export default function OpticalHeroStage() {
   const [sampleText, setSampleText] = useState('meet at dusk');
-  const [shutter, setShutter] = useState(46);
-  const [hoverPos, setHoverPos] = useState({ x: 18, y: 12 });
+  // split = exact horizontal divider % from left (0 = full Bit 0, 50 = split, 100 = full Visible)
+  const [split, setSplit] = useState(52);
+  const [animateSplit, setAnimateSplit] = useState(false);
+  const [hoverPos, setHoverPos] = useState({ x: 36, y: 18 });
+  const [isHovering, setIsHovering] = useState(false);
 
   const visibleCanvasRef = useRef(null);
   const lsbCanvasRef = useRef(null);
@@ -20,7 +25,7 @@ export default function OpticalHeroStage() {
 
   const embeddedBits = useMemo(() => {
     const bytes = new TextEncoder().encode(sampleText || ' ');
-    const bits = [0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0]; // "WL" marker
+    const bits = [0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0]; // "WL" header
     for (let i = 0; i < bytes.length; i += 1) {
       const b = bytes[i] ^ ((i * 73 + 193) & 0xff);
       for (let shift = 7; shift >= 0; shift -= 1) {
@@ -43,7 +48,8 @@ export default function OpticalHeroStage() {
     const lsbData = lsbCtx.createImageData(STAGE_W, STAGE_H);
 
     let bitIdx = 0;
-    const totalPayloadBits = embeddedBits.length * 14;
+    // Scale payload band proportionally to message length so typing visibly expands the amber LSB rows
+    const totalPayloadBits = Math.min(STAGE_W * STAGE_H * 3, embeddedBits.length * 42);
 
     for (let y = 0; y < STAGE_H; y += 1) {
       for (let x = 0; x < STAGE_W; x += 1) {
@@ -51,13 +57,20 @@ export default function OpticalHeroStage() {
         const nx = x / STAGE_W;
         const ny = y / STAGE_H;
 
-        const dist = Math.hypot((nx - 0.68) * 1.35, (ny - 0.38) * 1.1);
-        const halo = Math.max(0, 1 - dist * 1.15);
-        const ridge = Math.sin(nx * 5.2 + ny * 2.1) * 14 + Math.cos(ny * 4.4 - nx * 2.4) * 10;
+        // Crisp architectural studio lighting composition (monochrome slate + warm silver highlight + clean diagonal light beam)
+        const beam = Math.exp(-Math.pow((nx - 0.62 + (ny - 0.5) * 0.42) * 3.1, 2));
+        const orb = Math.max(0, 1 - Math.hypot((nx - 0.52) * 1.45, (ny - 0.44) * 1.35) * 1.28);
+        const stepBand = ny > 0.64 ? (ny - 0.64) * 34 : 0;
 
-        let r = Math.max(12, Math.min(242, Math.round(22 + halo * 165 + ridge * 0.7)));
-        let g = Math.max(12, Math.min(235, Math.round(24 + halo * 124 + ridge * 0.55)));
-        let b = Math.max(16, Math.min(220, Math.round(30 + halo * 66 + (1 - ny) * 32)));
+        // Subtle deterministic architectural dither so natural LSBs show subtle organic texture (not ugly stripes)
+        const grain = (((x * 37 + y * 91) ^ (x * y)) & 7) - 3;
+
+        const baseLum = 20 + beam * 122 + orb * 64 - stepBand + grain * 0.6;
+        let r = Math.max(14, Math.min(238, Math.round(baseLum * 1.06)));
+        let g = Math.max(14, Math.min(234, Math.round(baseLum * 1.0)));
+        let b = Math.max(16, Math.min(226, Math.round(baseLum * 0.94 + (1 - ny) * 10)));
+
+        const inPayloadBand = (y * STAGE_W + x) * 3 < totalPayloadBits;
 
         if (bitIdx < totalPayloadBits) {
           r = (r & 0xfe) | embeddedBits[bitIdx % embeddedBits.length];
@@ -77,20 +90,28 @@ export default function OpticalHeroStage() {
         visData.data[idx + 2] = b;
         visData.data[idx + 3] = 255;
 
-        const rb = r & 1;
-        const gb = g & 1;
-        const bb = b & 1;
-        const inEmbeddedBand = (y * STAGE_W + x) * 3 < totalPayloadBits;
-
-        if (inEmbeddedBand) {
-          lsbData.data[idx] = rb ? 232 : 16;
-          lsbData.data[idx + 1] = gb ? 168 : 18;
-          lsbData.data[idx + 2] = bb ? 92 : 22;
+        // Refined darkroom Bit-0 rendering (strictly monochrome charcoal/silver + tungsten amber for hidden bits — zero rainbow static)
+        const bitSum = (r & 1) + (g & 1) + (b & 1); // 0..3
+        if (inPayloadBand) {
+          if (bitSum >= 2) {
+            lsbData.data[idx] = 232;
+            lsbData.data[idx + 1] = 168;
+            lsbData.data[idx + 2] = 56;
+          } else if (bitSum === 1) {
+            lsbData.data[idx] = 104;
+            lsbData.data[idx + 1] = 76;
+            lsbData.data[idx + 2] = 30;
+          } else {
+            lsbData.data[idx] = 15;
+            lsbData.data[idx + 1] = 16;
+            lsbData.data[idx + 2] = 19;
+          }
         } else {
-          const lum = rb * 85 + gb * 85 + bb * 85;
-          lsbData.data[idx] = Math.round(lum * 0.72);
-          lsbData.data[idx + 1] = Math.round(lum * 0.7);
-          lsbData.data[idx + 2] = Math.round(lum * 0.66);
+          // Subtle tonal carrier Bit-0 grain in matte darkroom graphite
+          const shade = bitSum === 0 ? 14 : bitSum === 1 ? 34 : bitSum === 2 ? 64 : 112;
+          lsbData.data[idx] = shade;
+          lsbData.data[idx + 1] = shade;
+          lsbData.data[idx + 2] = Math.round(shade * 0.96);
         }
         lsbData.data[idx + 3] = 255;
       }
@@ -103,7 +124,7 @@ export default function OpticalHeroStage() {
 
   const inspectedRgb = useMemo(() => {
     const buf = pixelBufRef.current;
-    if (!buf) return [124, 96, 54];
+    if (!buf) return [124, 118, 110];
     const i = (hoverPos.y * STAGE_W + hoverPos.x) * 4;
     return [buf[i] ?? 0, buf[i + 1] ?? 0, buf[i + 2] ?? 0];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,33 +132,38 @@ export default function OpticalHeroStage() {
 
   const toBin = (n) => n.toString(2).padStart(8, '0');
 
+  const jumpPreset = (target) => {
+    setAnimateSplit(true);
+    setSplit(target);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, clipPath: 'inset(3% 0% 0% 0% round 12px)' }}
       animate={{ opacity: 1, clipPath: 'inset(0% 0% 0% 0% round 12px)' }}
-      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="wl-surface overflow-hidden"
     >
-      {/* Top instrument rail with instant shutter presets (check halfway & reverse) */}
+      {/* Top instrument rail */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.09] px-4 py-2.5 text-xs">
         <span className="text-ash">Interactive sample · RGB Bit 0</span>
 
         <div className="flex items-center gap-3">
           <div className="inline-flex items-center gap-1" role="group" aria-label="Shutter position">
             {[
-              ['Visible', 0],
+              ['Visible', 100],
               ['Split', 50],
-              ['Bit 0', 100],
+              ['Bit 0', 0],
             ].map(([label, pos]) => {
               const active =
-                (pos === 0 && shutter < 15) ||
-                (pos === 100 && shutter > 85) ||
-                (pos === 50 && shutter >= 15 && shutter <= 85);
+                (pos === 100 && split > 85) ||
+                (pos === 0 && split < 15) ||
+                (pos === 50 && split >= 15 && split <= 85);
               return (
                 <button
                   key={label}
                   type="button"
-                  onClick={() => setShutter(pos)}
+                  onClick={() => jumpPreset(pos)}
                   className={`rounded px-2 py-0.5 font-mono text-[11px] transition-colors ${
                     active ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold' : 'text-ash hover:text-paper'
                   }`}
@@ -155,7 +181,9 @@ export default function OpticalHeroStage() {
 
       {/* Live dual-canvas shutter stage */}
       <div
-        className="relative aspect-[3/2] w-full overflow-hidden bg-[#0c0d10] select-none cursor-crosshair"
+        className="relative aspect-[3/2] w-full overflow-hidden bg-[#0c0d10] select-none cursor-ew-resize"
+        onPointerEnter={() => setIsHovering(true)}
+        onPointerLeave={() => setIsHovering(false)}
         onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           const x = Math.max(
@@ -183,31 +211,33 @@ export default function OpticalHeroStage() {
           height={STAGE_H}
           className="absolute inset-0 size-full pixelated"
           style={{
-            clipPath: `inset(0 0 0 ${100 - shutter}%)`,
-            transition: 'clip-path 120ms cubic-bezier(0.16, 1, 0.3, 1)',
+            clipPath: `inset(0 0 0 ${split}%)`,
+            transition: animateSplit ? 'clip-path 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
           }}
           aria-label="Bit-0 least significant bit plane"
         />
 
-        {/* Optical Loupe Reticle */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-75"
-          style={{
-            left: `${((hoverPos.x + 0.5) / STAGE_W) * 100}%`,
-            top: `${((hoverPos.y + 0.5) / STAGE_H) * 100}%`,
-          }}
-        >
-          <div className="size-7 rounded-full border border-[#e8a838]/90 shadow-[0_0_0_1px_rgba(9,10,12,0.85)]" />
-        </div>
+        {/* Optical Loupe Reticle — visible only while actively inspecting */}
+        {isHovering && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: `${((hoverPos.x + 0.5) / STAGE_W) * 100}%`,
+              top: `${((hoverPos.y + 0.5) / STAGE_H) * 100}%`,
+            }}
+          >
+            <div className="size-6 rounded-full border border-[#e8a838]/90 shadow-[0_0_0_1px_rgba(9,10,12,0.85)]" />
+          </div>
+        )}
 
-        {/* Physical Shutter Blade */}
+        {/* Physical Shutter Blade — tracks 1:1 left-to-right with pointer */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 w-px bg-[#e8a838]"
           style={{
-            left: `${100 - shutter}%`,
-            transition: 'left 120ms cubic-bezier(0.16, 1, 0.3, 1)',
+            left: `${split}%`,
+            transition: animateSplit ? 'left 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
           }}
         >
           <span className="absolute top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]">
@@ -215,20 +245,36 @@ export default function OpticalHeroStage() {
           </span>
         </div>
 
+        {/* Clean corner tags that fade out if the divider passes over them */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-3 top-3 flex justify-between text-[11px] font-medium"
         >
-          <span className="rounded bg-[#090a0c]/90 px-2 py-0.5 text-paper">Visible carrier</span>
-          <span className="rounded bg-[#090a0c]/90 px-2 py-0.5 text-[#e8a838]">LSB Bit 0</span>
+          <span
+            className={`rounded border border-white/15 bg-[#090a0c]/92 px-2.5 py-0.5 text-paper transition-opacity duration-150 ${
+              split < 18 ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            Visible carrier
+          </span>
+          <span
+            className={`rounded border border-[#e8a838]/35 bg-[#090a0c]/92 px-2.5 py-0.5 text-[#e8a838] transition-opacity duration-150 ${
+              split > 82 ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            LSB Bit 0
+          </span>
         </div>
 
         <input
           type="range"
           min={0}
           max={100}
-          value={shutter}
-          onChange={(e) => setShutter(Number(e.target.value))}
+          value={split}
+          onChange={(e) => {
+            setAnimateSplit(false);
+            setSplit(Number(e.target.value));
+          }}
           aria-label="Slide between visible carrier and least significant bit plane"
           className="absolute inset-0 size-full cursor-ew-resize opacity-0"
         />

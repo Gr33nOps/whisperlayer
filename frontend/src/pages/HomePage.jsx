@@ -82,7 +82,7 @@ export default function HomePage({ onNavigate }) {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-paper">
-              Four tools, one local engine.
+              Four tools, zero server uploads.
             </h2>
             <p className="mt-2.5 max-w-[32ch] text-sm leading-relaxed text-ash">
               JPEG, WebP, and GIF uploads convert automatically to lossless PNG before embedding so

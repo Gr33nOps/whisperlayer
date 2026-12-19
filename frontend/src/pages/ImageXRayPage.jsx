@@ -353,8 +353,18 @@ export default function ImageXRayPage({ sharedArtifact }) {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-3 top-3 flex justify-between text-[11px] font-medium"
               >
-                <span className="rounded bg-[#090a0c]/90 px-2.5 py-1 text-paper">Original</span>
-                <span className="rounded bg-[#090a0c]/90 px-2.5 py-1 text-[#e8a838]">
+                <span
+                  className={`rounded border border-white/15 bg-[#090a0c]/92 px-2.5 py-0.5 text-paper transition-opacity duration-150 ${
+                    split < 18 ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
+                  Original
+                </span>
+                <span
+                  className={`rounded border border-[#e8a838]/35 bg-[#090a0c]/92 px-2.5 py-0.5 text-[#e8a838] transition-opacity duration-150 ${
+                    split > 82 ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
                   {view === 'Original' && origPixels !== pixels ? 'Stego PNG' : `${view} · Bit ${plane}`}
                 </span>
               </div>

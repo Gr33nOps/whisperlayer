@@ -51,7 +51,7 @@ export default function App() {
       <div className="relative flex min-h-screen flex-col text-paper">
         <CursorBackground />
 
-        <Navbar activePage={activePage} onNavigate={navigate} engineMode={engineMode} />
+        <Navbar activePage={activePage} onNavigate={navigate} />
 
         <main className="relative z-10 flex-1">
           <AnimatePresence mode="wait">
@@ -73,6 +73,7 @@ export default function App() {
               {activePage === 'hide' && (
                 <HideSecretPage
                   onNavigate={navigate}
+                  engineMode={engineMode}
                   onShareEncodedArtifact={setSharedArtifact}
                 />
               )}

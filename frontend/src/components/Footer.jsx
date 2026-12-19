@@ -17,7 +17,17 @@ export default function Footer({ onNavigate }) {
           WhisperLayer
         </button>
 
-        <span className="text-ash">Privacy is not an illusion.</span>
+        <div className="flex items-center gap-6 text-ash">
+          <span>Privacy is not an illusion.</span>
+          <a
+            href="https://github.com/Gr33nOps/whisperlayer"
+            target="_blank"
+            rel="noreferrer"
+            className="text-paper hover:text-[#e8a838] transition-colors"
+          >
+            GitHub
+          </a>
+        </div>
       </div>
     </footer>
   );

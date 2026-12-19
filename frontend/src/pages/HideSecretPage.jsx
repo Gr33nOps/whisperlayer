@@ -22,7 +22,7 @@ import {
   inspectImage,
 } from '../services/api';
 
-export default function HideSecretPage({ onNavigate, onShareEncodedArtifact }) {
+export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedArtifact }) {
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [metadata, setMetadata] = useState(null);
@@ -358,7 +358,7 @@ export default function HideSecretPage({ onNavigate, onShareEncodedArtifact }) {
                     <div className="flex items-center justify-between py-3.5">
                       <span className="text-xs text-ash">Output carrier</span>
                       <div className="inline-flex gap-1">
-                        {['PNG', 'BMP', 'TIFF'].map((fmt) => (
+                        {(engineMode === 'python' ? ['PNG', 'BMP', 'TIFF'] : ['PNG', 'BMP']).map((fmt) => (
                           <button
                             key={fmt}
                             type="button"

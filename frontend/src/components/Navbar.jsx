@@ -28,7 +28,7 @@ export function BrandMark({ size = 22 }) {
   );
 }
 
-export default function Navbar({ activePage, onNavigate, engineMode }) {
+export default function Navbar({ activePage, onNavigate }) {
   const go = (id) => {
     onNavigate(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -36,12 +36,12 @@ export default function Navbar({ activePage, onNavigate, engineMode }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#090a0c]/88 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8 lg:h-[68px] lg:flex-nowrap lg:py-0">
-        {/* Brand outside menu */}
+      <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-2.5 px-5 py-3 sm:px-8 md:h-[68px] md:flex-row md:items-center md:py-0">
+        {/* Brand */}
         <button
           type="button"
           onClick={() => go('home')}
-          className="inline-flex items-center gap-2.5 text-paper hover:text-white transition-colors"
+          className="inline-flex w-fit items-center gap-2.5 text-paper hover:text-white transition-colors"
           aria-label="WhisperLayer Home"
         >
           <BrandMark size={22} />
@@ -50,10 +50,10 @@ export default function Navbar({ activePage, onNavigate, engineMode }) {
           </span>
         </button>
 
-        {/* Native-spaced ~15px menu with physical sliding amber hairline */}
+        {/* Clean architectural navigation */}
         <nav
           aria-label="Main navigation"
-          className="order-3 flex w-full items-center justify-between gap-1 overflow-x-auto overflow-y-hidden border-t border-white/[0.06] pt-2 lg:order-2 lg:w-auto lg:overflow-visible lg:justify-center lg:gap-6 lg:border-0 lg:pt-0"
+          className="flex w-full items-center justify-between gap-2 overflow-x-auto overflow-y-hidden border-t border-white/[0.06] pt-2 md:w-auto md:justify-end md:gap-7 md:overflow-visible md:border-0 md:pt-0"
         >
           {NAV_ITEMS.map(({ id, label }) => {
             const active = activePage === id;
@@ -79,29 +79,6 @@ export default function Navbar({ activePage, onNavigate, engineMode }) {
             );
           })}
         </nav>
-
-        {/* Quiet live engine telemetry */}
-        <div
-          className="order-2 inline-flex items-center gap-2 text-xs font-mono lg:order-3"
-          title={
-            engineMode === 'python'
-              ? 'Connected to local Python Flask cryptography & steganography engine'
-              : 'Running WLYR v1 AES-256-GCM + Scrypt directly in your browser (zero uploads)'
-          }
-        >
-          <span
-            className={`size-1.5 rounded-full ${
-              engineMode === 'connecting' ? 'bg-[#8b8981]' : 'bg-[#4ac98b]'
-            }`}
-          />
-          <span className={engineMode === 'connecting' ? 'text-quiet' : 'text-ash'}>
-            {engineMode === 'python'
-              ? 'Local engine'
-              : engineMode === 'browser'
-                ? 'On-device'
-                : 'Connecting'}
-          </span>
-        </div>
       </div>
     </header>
   );

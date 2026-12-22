@@ -29,6 +29,7 @@ GCM_TAG_SIZE = 16
 INNER_HEADER_STRUCT = struct.Struct(">BIHHI")
 COMPRESSION_NONE = 0
 COMPRESSION_ZLIB = 1
+MAX_INNER_BYTES = 64 * 1024 * 1024  # Decompression bomb guard, well above any allowed upload
 
 
 class FormatError(Exception):
@@ -114,6 +115,11 @@ def unpack_header(header_bytes: bytes) -> ContainerHeader:
     )
 
 
+def _truncate_utf8(text: str, limit: int) -> bytes:
+    """Encode to at most limit bytes without splitting a multi-byte character."""
+    return text.encode("utf-8")[:limit].decode("utf-8", errors="ignore").encode("utf-8")
+
+
 def pack_inner_payload(
     message: str | None = None,
     filename: str | None = None,
@@ -134,8 +140,8 @@ def pack_inner_payload(
     if file_bytes is not None and len(file_bytes) > 0:
         flags |= FLAG_HAS_FILE
         safe_name = (filename or "secret.bin").replace("\\", "/").split("/")[-1]
-        name_bytes = safe_name.encode("utf-8")[:1024]
-        mime_bytes = (mime_type or "application/octet-stream").encode("utf-8")[:256]
+        name_bytes = _truncate_utf8(safe_name, 1024)
+        mime_bytes = _truncate_utf8(mime_type or "application/octet-stream", 256)
         raw_file = bytes(file_bytes)
 
     if flags == 0:
@@ -171,9 +177,12 @@ def unpack_inner_payload(data: bytes) -> InnerPayload:
 
     if compression_flag == COMPRESSION_ZLIB:
         try:
-            body = zlib.decompress(body)
+            inflater = zlib.decompressobj()
+            body = inflater.decompress(body, MAX_INNER_BYTES)
         except zlib.error as exc:
             raise FormatError("Decrypted payload decompression failed.") from exc
+        if not inflater.eof:
+            raise FormatError("Decrypted payload is truncated or too large.")
     elif compression_flag != COMPRESSION_NONE:
         raise FormatError("Unknown compression flag in decrypted payload.")
 
@@ -196,9 +205,13 @@ def unpack_inner_payload(data: bytes) -> InnerPayload:
     offset += mime_len
     file_slice = body[offset : offset + file_len]
 
-    message = msg_slice.decode("utf-8") if (flags & FLAG_HAS_MESSAGE) else None
-    filename = name_slice.decode("utf-8") if (flags & FLAG_HAS_FILE) else None
-    mime_type = mime_slice.decode("utf-8") if (flags & FLAG_HAS_FILE) else None
+    try:
+        message = msg_slice.decode("utf-8") if (flags & FLAG_HAS_MESSAGE) else None
+    except UnicodeDecodeError as exc:
+        raise FormatError("Hidden message is not valid UTF-8.") from exc
+    # A damaged label must never block recovery of the file itself
+    filename = name_slice.decode("utf-8", errors="replace") if (flags & FLAG_HAS_FILE) else None
+    mime_type = mime_slice.decode("utf-8", errors="replace") if (flags & FLAG_HAS_FILE) else None
     file_bytes = file_slice if (flags & FLAG_HAS_FILE) else None
 
     return InnerPayload(

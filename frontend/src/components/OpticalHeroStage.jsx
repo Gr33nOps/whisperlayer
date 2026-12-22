@@ -21,7 +21,7 @@ export default function OpticalHeroStage() {
 
   const visibleCanvasRef = useRef(null);
   const lsbCanvasRef = useRef(null);
-  const encodedBufRef = useRef(null);
+  const [encodedPixels, setEncodedPixels] = useState(null);
 
   // Load the real dusk photograph once into an exact 480x320 RGBA pixel buffer
   useEffect(() => {
@@ -125,16 +125,14 @@ export default function OpticalHeroStage() {
 
     visCtx.putImageData(visData, 0, 0);
     lsbCtx.putImageData(lsbData, 0, 0);
-    encodedBufRef.current = visData.data;
+    setEncodedPixels(visData.data);
   }, [basePixels, embeddedBits]);
 
   const inspectedRgb = useMemo(() => {
-    const buf = encodedBufRef.current;
-    if (!buf) return [188, 174, 162];
+    if (!encodedPixels) return [188, 174, 162];
     const i = (hoverPos.y * STAGE_W + hoverPos.x) * 4;
-    return [buf[i] ?? 0, buf[i + 1] ?? 0, buf[i + 2] ?? 0];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoverPos, basePixels, embeddedBits]);
+    return [encodedPixels[i], encodedPixels[i + 1], encodedPixels[i + 2]];
+  }, [hoverPos, encodedPixels]);
 
   const toBin = (n) => n.toString(2).padStart(8, '0');
 
@@ -169,6 +167,7 @@ export default function OpticalHeroStage() {
                 <button
                   key={label}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => jumpPreset(pos)}
                   className={`min-h-8 sm:min-h-7 rounded px-2.5 sm:px-2 font-mono text-[11px] transition-colors ${
                     active ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold' : 'text-ash hover:text-paper'
@@ -291,8 +290,9 @@ export default function OpticalHeroStage() {
             setSplit(Number(e.target.value));
           }}
           aria-label="Slide between visible carrier photograph and least significant bit plane"
-          className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+          className="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
         />
+        <div className="pointer-events-none absolute inset-0 peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#e8a838]" />
       </div>
 
       {/* Live Controls & Real-Time Bit Readout */}

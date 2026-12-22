@@ -29,4 +29,9 @@ Write-Host "  Web App UI  : http://localhost:5173" -ForegroundColor Green
 Write-Host "  Close the launched windows or press Enter here to stop both servers." -ForegroundColor Gray
 Read-Host | Out-Null
 
-Stop-Process -Id $BackendJob.Id, $FrontendJob.Id -ErrorAction SilentlyContinue
+# npm.cmd starts Vite as a child process, so end each whole process tree
+foreach ($Job in @($BackendJob, $FrontendJob)) {
+    if (-not $Job.HasExited) {
+        taskkill.exe /PID $Job.Id /T /F | Out-Null
+    }
+}

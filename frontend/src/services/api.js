@@ -4,6 +4,7 @@ import {
   browserHashImage,
   browserHideSecret,
   browserInspectImage,
+  browserLoadPixels,
   browserRevealSecret,
 } from './browserEngine';
 
@@ -11,6 +12,11 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 // 'python' when local/remote Flask API answers /api/health, 'browser' when hosted statically (e.g. Cloudflare Pages)
 let activeEngine = 'unknown';
+
+function connectionLostError() {
+  activeEngine = 'unknown'; // Detect again on the next attempt
+  return new Error('Lost connection to the WhisperLayer backend. Please try again.');
+}
 
 async function handleResponse(res) {
   if (res.status === 413) {
@@ -20,6 +26,8 @@ async function handleResponse(res) {
   try {
     data = await res.json();
   } catch {
+    // A proxy in front of a stopped backend answers with a non-JSON 5xx page
+    if (res.status >= 500) throw connectionLostError();
     throw new Error(`Server returned an unexpected response (HTTP ${res.status}).`);
   }
 
@@ -52,6 +60,16 @@ export async function detectEngine() {
   return { mode: 'browser', online: true };
 }
 
+async function postForm(path, form) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method: 'POST', body: form });
+  } catch {
+    throw connectionLostError();
+  }
+  return handleResponse(res);
+}
+
 async function ensureEngine() {
   if (activeEngine === 'unknown') {
     await detectEngine();
@@ -65,8 +83,7 @@ export async function inspectImage(file) {
   }
   const form = new FormData();
   form.append('image', file);
-  const res = await fetch(`${API_BASE}/api/inspect`, { method: 'POST', body: form });
-  return handleResponse(res);
+  return postForm('/api/inspect', form);
 }
 
 export async function hideSecret({ image, password, message, secretFile, outputFormat = 'PNG' }) {
@@ -80,8 +97,7 @@ export async function hideSecret({ image, password, message, secretFile, outputF
   if (secretFile) form.append('secret_file', secretFile);
   if (outputFormat) form.append('output_format', outputFormat);
 
-  const res = await fetch(`${API_BASE}/api/hide`, { method: 'POST', body: form });
-  return handleResponse(res);
+  return postForm('/api/hide', form);
 }
 
 export async function revealSecret({ image, password }) {
@@ -92,8 +108,7 @@ export async function revealSecret({ image, password }) {
   form.append('image', image);
   form.append('password', password);
 
-  const res = await fetch(`${API_BASE}/api/reveal`, { method: 'POST', body: form });
-  return handleResponse(res);
+  return postForm('/api/reveal', form);
 }
 
 export async function analyzeXRay({ image, bitPlane = 0, mode = 'minimal' }) {
@@ -105,8 +120,37 @@ export async function analyzeXRay({ image, bitPlane = 0, mode = 'minimal' }) {
   form.append('bit_plane', String(bitPlane));
   form.append('mode', mode);
 
-  const res = await fetch(`${API_BASE}/api/xray`, { method: 'POST', body: form });
-  return handleResponse(res);
+  return postForm('/api/xray', form);
+}
+
+function loadPixelsFromUrl(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        reject(new Error('Canvas is unavailable in this browser.'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0);
+      resolve(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    };
+    img.onerror = () => reject(new Error('Could not decode preview pixels.'));
+    img.src = src;
+  });
+}
+
+/** Exact full-resolution pixels; formats the browser cannot decode (TIFF) use the server preview. */
+export async function loadPixels(file, fallbackUrl = null) {
+  try {
+    return await browserLoadPixels(file);
+  } catch (err) {
+    if (!fallbackUrl) throw err;
+    return loadPixelsFromUrl(fallbackUrl);
+  }
 }
 
 export async function hashImage({ image, expectedHash = '' }) {
@@ -119,8 +163,7 @@ export async function hashImage({ image, expectedHash = '' }) {
     form.append('expected_hash', expectedHash.trim());
   }
 
-  const res = await fetch(`${API_BASE}/api/integrity/hash`, { method: 'POST', body: form });
-  return handleResponse(res);
+  return postForm('/api/integrity/hash', form);
 }
 
 export async function compareIntegrityImages({ originalImage, comparisonImage }) {
@@ -131,8 +174,7 @@ export async function compareIntegrityImages({ originalImage, comparisonImage })
   form.append('original_image', originalImage);
   form.append('comparison_image', comparisonImage);
 
-  const res = await fetch(`${API_BASE}/api/integrity/compare`, { method: 'POST', body: form });
-  return handleResponse(res);
+  return postForm('/api/integrity/compare', form);
 }
 
 export function formatBytes(bytes) {

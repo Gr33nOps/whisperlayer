@@ -10,7 +10,7 @@ from .encryption import (
     derive_key,
     encrypt_bytes,
 )
-from .hashing import compare_hashes, sha256_bytes
+from .hashing import compare_hashes, is_sha256_hex, sha256_bytes
 
 __all__ = [
     "DecryptionError",
@@ -22,5 +22,6 @@ __all__ = [
     "derive_key",
     "encrypt_bytes",
     "compare_hashes",
+    "is_sha256_hex",
     "sha256_bytes",
 ]

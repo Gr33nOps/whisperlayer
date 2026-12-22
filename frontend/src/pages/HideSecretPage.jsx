@@ -67,6 +67,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
       }
       setOutputFormat(data.metadata.is_lossless_carrier ? data.metadata.format : 'PNG');
     } catch (err) {
+      URL.revokeObjectURL(localUrl);
       setError(err.message);
       setImageFile(null);
       setPreviewUrl(null);
@@ -305,7 +306,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
               {/* LEFT BENCH: Cover image, capacity meter, carrier format */}
               <div className="md:col-span-5 wl-surface p-4 sm:p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-paper mb-2">Cover image</label>
+                  <span className="block text-sm font-medium text-paper mb-2">Cover image</span>
                   <DropZone
                     title="Choose a cover image"
                     selectedFile={imageFile}
@@ -319,6 +320,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                       setPreviewUrl(null);
                       setMetadata(null);
                       setConversionWarning(null);
+                      setError('');
                     }}
                   />
                   {!imageFile && !inspecting && (
@@ -327,6 +329,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                       onClick={async () => {
                         try {
                           const res = await fetch('/sample-dusk.jpg');
+                          if (!res.ok) throw new Error('Sample unavailable');
                           const blob = await res.blob();
                           handleImageSelect(new File([blob], 'sample-dusk.jpg', { type: 'image/jpeg' }));
                         } catch {
@@ -379,11 +382,12 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                           <button
                             key={fmt}
                             type="button"
+                            aria-pressed={outputFormat === fmt}
                             onClick={() => setOutputFormat(fmt)}
                             className={`min-h-9 rounded px-3 font-mono text-xs transition-colors ${
                               outputFormat === fmt
                                 ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
-                                : 'border border-white/12 text-ash hover:text-paper'
+                                : 'border border-white/[0.12] text-ash hover:text-paper'
                             }`}
                           >
                             {fmt}
@@ -450,9 +454,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
                 </div>
 
                 <div className="border-t border-white/[0.08] pt-5">
-                  <label className="block text-sm font-medium text-paper mb-2">
-                    Encryption password
-                  </label>
+                  <span className="block text-sm font-medium text-paper mb-2">Encryption password</span>
                   <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                     <div className="relative">
                       <input

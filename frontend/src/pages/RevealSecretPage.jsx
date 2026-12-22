@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Check, Copy, Download, AlertTriangle, Loader2 } from 'lucide-react';
 import DropZone from '../components/DropZone';
+import { useTiffSupport } from '../engineContext';
 import {
   downloadBase64File,
   formatBytes,
@@ -10,6 +11,7 @@ import {
 } from '../services/api';
 
 export default function RevealSecretPage({ sharedArtifact }) {
+  const tiff = useTiffSupport();
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [metadata, setMetadata] = useState(null);
@@ -44,10 +46,11 @@ export default function RevealSecretPage({ sharedArtifact }) {
       }
       if (!data.metadata.is_lossless_carrier) {
         setLossyWarning(
-          `${data.metadata.format} uses lossy or palette encoding that alters LSB bits. Use the original PNG, BMP, or TIFF file.`
+          `${data.metadata.format} uses lossy or palette encoding that alters LSB bits. Use the original ${tiff ? 'PNG, BMP, or TIFF' : 'PNG or BMP'} file.`
         );
       }
     } catch (err) {
+      URL.revokeObjectURL(localUrl);
       setError(err.message);
       setImageFile(null);
       setPreviewUrl(null);
@@ -103,6 +106,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
         {sharedArtifact?.encodedFile && imageFile !== sharedArtifact.encodedFile && (
           <button
             type="button"
+            disabled={busy || inspecting}
             onClick={() => handleImageSelect(sharedArtifact.encodedFile)}
             className="min-h-10 text-sm text-[#e8a838] hover:underline"
           >
@@ -116,7 +120,7 @@ export default function RevealSecretPage({ sharedArtifact }) {
         <form onSubmit={handleReveal} className="md:col-span-5 wl-surface p-4 sm:p-6 space-y-4">
           <DropZone
             title="Choose a WhisperLayer image"
-            subtitle="Lossless PNG, BMP, or TIFF"
+            losslessOnly
             selectedFile={imageFile}
             previewUrl={previewUrl}
             metadata={metadata}

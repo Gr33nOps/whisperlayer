@@ -86,7 +86,7 @@ export default function HomePage({ onNavigate, engineMode }) {
         <div className="grid gap-6 md:grid-cols-12 md:gap-8">
           <div className="md:col-span-4">
             <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-paper">
-              Four tools, zero server uploads.
+              {engineMode === 'python' ? 'Four tools, one pixel pipeline.' : 'Four tools, zero server uploads.'}
             </h2>
             <p className="mt-2.5 max-w-[34ch] text-sm leading-relaxed text-ash">
               JPEG, WebP, and GIF uploads convert automatically to lossless PNG before embedding so

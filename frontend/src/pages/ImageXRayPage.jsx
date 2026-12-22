@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import DropZone from '../components/DropZone';
-import { analyzeXRay, formatBytes } from '../services/api';
+import { analyzeXRay, formatBytes, loadPixels } from '../services/api';
 
 const VIEW_SPECS = [
   { id: 'Original', kind: 'solid', color: '#f2f0eb' },
@@ -39,22 +39,7 @@ function ViewSwatch({ kind, color }) {
 const CHANNELS = ['Red', 'Green', 'Blue'];
 const CHANNEL_COLORS = ['#e05a52', '#4ac98b', '#5b9cf6'];
 
-function loadImageDataFromUrl(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return reject(new Error('Canvas unavailable.'));
-      ctx.drawImage(img, 0, 0);
-      resolve(ctx.getImageData(0, 0, c.width, c.height));
-    };
-    img.onerror = () => reject(new Error('Could not decode preview pixels.'));
-    img.src = src;
-  });
-}
+const MAX_FRAME = 1100;
 
 export default function ImageXRayPage({ sharedArtifact }) {
   const [imageFile, setImageFile] = useState(null);
@@ -74,19 +59,19 @@ export default function ImageXRayPage({ sharedArtifact }) {
   const originalCanvasRef = useRef(null);
   const processedCanvasRef = useRef(null);
 
-  const inspectFile = async (file, compareOriginalUrl = null) => {
+  const inspectFile = async (file, originalFile = null) => {
     setError('');
     setLoading(true);
     setImageFile(file);
     setPosition(null);
     try {
       const data = await analyzeXRay({ image: file, bitPlane: 0 });
+      const px = data.pixels ?? (await loadPixels(file, data.layers.original));
       setAnalysis(data);
-      const px = await loadImageDataFromUrl(data.layers.original);
       setPixels(px);
-      if (compareOriginalUrl) {
+      if (originalFile) {
         try {
-          const origPx = await loadImageDataFromUrl(compareOriginalUrl);
+          const origPx = await loadPixels(originalFile);
           setOrigPixels(
             origPx.width === px.width && origPx.height === px.height ? origPx : px
           );
@@ -98,6 +83,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
       }
     } catch (err) {
       setError(err.message);
+      setImageFile(null);
       setAnalysis(null);
       setPixels(null);
       setOrigPixels(null);
@@ -108,15 +94,16 @@ export default function ImageXRayPage({ sharedArtifact }) {
 
   useEffect(() => {
     if (sharedArtifact?.encodedFile && !imageFile) {
-      inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalPreviewUrl);
+      inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalFile);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sharedArtifact]);
 
   const w = pixels?.width ?? 1;
   const h = pixels?.height ?? 1;
-  const frameW = Math.min(1100, w);
-  const frameH = Math.max(1, Math.round((frameW * h) / w));
+  const frameScale = Math.min(1, MAX_FRAME / Math.max(w, h));
+  const frameW = Math.max(1, Math.round(w * frameScale));
+  const frameH = Math.max(1, Math.round(h * frameScale));
   const mask = 1 << plane;
 
   const cursor = {
@@ -148,53 +135,34 @@ export default function ImageXRayPage({ sharedArtifact }) {
   useEffect(() => {
     if (!pixels || !origPixels) return;
 
+    // Sample straight from source pixels so cost depends on the viewport, not the image size
     function drawLayer(canvas, sourcePixels, mode) {
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas?.getContext('2d');
       if (!ctx) return;
 
-      const scratch = document.createElement('canvas');
-      scratch.width = w;
-      scratch.height = h;
-      const work = scratch.getContext('2d');
-      if (!work) return;
+      const src = sourcePixels.data;
+      const frame = ctx.createImageData(frameW, frameH);
+      const out = frame.data;
+      const rgbIdx = CHANNELS.indexOf(mode);
+      const lsbIdx = ['R-LSB', 'G-LSB', 'B-LSB'].indexOf(mode);
+      const left = (w - w / zoom) / 2;
+      const top = (h - h / zoom) / 2;
 
-      if (mode === 'Original') {
-        work.putImageData(sourcePixels, 0, 0);
-      } else {
-        const out = new Uint8ClampedArray(sourcePixels.data);
-        const rgbIdx = CHANNELS.indexOf(mode);
-        const lsbIdx = ['R-LSB', 'G-LSB', 'B-LSB'].indexOf(mode);
-
-        for (let i = 0; i < out.length; i += 4) {
-          const single = lsbIdx >= 0 ? (out[i + lsbIdx] & mask ? 255 : 0) : 0;
+      for (let y = 0; y < frameH; y += 1) {
+        const sy = Math.min(h - 1, Math.floor(top + ((y + 0.5) * h) / zoom / frameH));
+        for (let x = 0; x < frameW; x += 1) {
+          const sx = Math.min(w - 1, Math.floor(left + ((x + 0.5) * w) / zoom / frameW));
+          const from = (sy * w + sx) * 4;
+          const to = (y * frameW + x) * 4;
           for (let c = 0; c < 3; c += 1) {
-            if (rgbIdx >= 0) {
-              out[i + c] = rgbIdx === c ? out[i + c] : 0;
-            } else if (lsbIdx >= 0) {
-              out[i + c] = single;
-            } else {
-              out[i + c] = out[i + c] & mask ? 255 : 0;
-            }
+            if (mode === 'Original') out[to + c] = src[from + c];
+            else if (rgbIdx >= 0) out[to + c] = rgbIdx === c ? src[from + c] : 0;
+            else out[to + c] = src[from + (lsbIdx >= 0 ? lsbIdx : c)] & mask ? 255 : 0;
           }
-          out[i + 3] = 255;
+          out[to + 3] = mode === 'Original' ? src[from + 3] : 255;
         }
-        work.putImageData(new ImageData(out, w, h), 0, 0);
       }
-
-      ctx.imageSmoothingEnabled = mode === 'Original' && zoom === 1;
-      ctx.clearRect(0, 0, frameW, frameH);
-      ctx.drawImage(
-        scratch,
-        (w - w / zoom) / 2,
-        (h - h / zoom) / 2,
-        w / zoom,
-        h / zoom,
-        0,
-        0,
-        frameW,
-        frameH
-      );
+      ctx.putImageData(frame, 0, 0);
     }
 
     drawLayer(originalCanvasRef.current, origPixels, 'Original');
@@ -218,8 +186,9 @@ export default function ImageXRayPage({ sharedArtifact }) {
         {sharedArtifact?.encodedFile && imageFile !== sharedArtifact.encodedFile && (
           <button
             type="button"
+            disabled={loading}
             onClick={() =>
-              inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalPreviewUrl)
+              inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalFile)
             }
             className="min-h-10 text-sm text-[#e8a838] hover:underline"
           >
@@ -247,7 +216,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
                   onClick={() => setView(item.id)}
                   className={`inline-flex min-h-10 sm:min-h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                     active
-                      ? 'border-[#e8a838] bg-[#e8a838]/12 text-paper'
+                      ? 'border-[#e8a838] bg-[#e8a838]/[0.12] text-paper'
                       : 'border-white/[0.1] bg-[#111317] text-ash hover:border-white/25 hover:text-paper'
                   }`}
                 >
@@ -267,6 +236,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
                   <button
                     key={p}
                     type="button"
+                    aria-pressed={plane === p}
                     onClick={() => setPlane(p)}
                     className={`grid h-9 sm:size-7 place-items-center rounded font-mono text-xs transition-colors ${
                       plane === p
@@ -375,7 +345,13 @@ export default function ImageXRayPage({ sharedArtifact }) {
                     split > 82 ? 'opacity-0' : 'opacity-100'
                   }`}
                 >
-                  {view === 'Original' && origPixels !== pixels ? 'Stego PNG' : `${view} · Bit ${plane}`}
+                  {view === 'Original'
+                    ? origPixels !== pixels
+                      ? 'Stego'
+                      : 'Original'
+                    : view.endsWith('LSB')
+                      ? `${view} · Bit ${plane}`
+                      : view}
                 </span>
               </div>
 
@@ -424,6 +400,7 @@ export default function ImageXRayPage({ sharedArtifact }) {
               setPixels(null);
               setOrigPixels(null);
               setPosition(null);
+              setError('');
             }}
           />
         </div>

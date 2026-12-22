@@ -5,7 +5,7 @@
 Hide encrypted text and small files inside lossless images, inspect pixel bit planes, and verify SHA-256 file integrity.
 
 Built with React, Vite, Tailwind CSS, Framer Motion, and a dual-engine `WLYR v1` architecture:
-- **Online (Cloudflare Workers):** Runs AES-256-GCM, Scrypt (`@noble/hashes`), zlib (`fflate`), lossless PNG/BMP encoding, X-Ray, and SHA-256 directly on-device in the browser — images never leave your machine and there is no serverless upload cap.
+- **Online (Cloudflare Workers):** Runs AES-256-GCM, Scrypt (`@noble/hashes`), zlib (`fflate`), lossless PNG/BMP encoding, X-Ray, and SHA-256 directly on-device in the browser — images never leave your machine and there is no serverless upload cap. PNG and BMP carriers are supported; images are limited to 40 megapixels.
 - **Local (Ubuntu / Windows):** Automatically connects to the Python Flask backend (`cryptography`, `Pillow`, `NumPy`) when running locally, adding full TIFF support. Both engines read and write identical `WLYR v1` containers.
 
 ## What it does
@@ -17,7 +17,7 @@ Built with React, Vite, Tailwind CSS, Framer Motion, and a dual-engine `WLYR v1`
 
 ## Image format rules
 
-- **Lossless carriers:** `PNG` (default), `BMP`, and lossless `TIFF`.
+- **Lossless carriers:** `PNG` (default), `BMP`, and lossless `TIFF` (Python engine only).
 - **Auto-converted uploads:** `JPEG`, `WEBP`, and `GIF` are accepted and validated by binary file signature rather than filename extension. When used to hide data, WhisperLayer converts them to lossless `PNG` and warns the user so lossy compression does not wipe embedded bits.
 
 ## Container format (`WLYR` v1)
@@ -38,6 +38,8 @@ Offset   Size     Field           Notes
 Bytes `0..35` are bound as Associated Authenticated Data (AAD) in AES-256-GCM. Passwords are never stored and plaintext is never written to image pixels.
 
 ## Running locally
+
+Requires Python 3.11+ and Node.js 20+.
 
 ### Ubuntu Linux (including VirtualBox)
 
@@ -77,6 +79,9 @@ npm run dev
 
 # Windows
 .\backend\.venv\Scripts\python.exe -m pytest -v tests/
+
+# Browser image codecs (any OS)
+cd frontend && npm test
 ```
 
 Covers AES-256-GCM + Scrypt round-trips, tampered ciphertext/AAD, Unicode messages, `.txt`/`.pdf` attachments, RGBA alpha preservation, PNG/BMP/TIFF carriers, JPEG/WEBP/GIF auto-conversion, capacity limits, X-Ray layers, SHA-256 comparisons, and all Flask endpoints.
@@ -99,9 +104,9 @@ whisperlayer/
 │   ├── security/          # AES-256-GCM, Scrypt, SHA-256
 │   ├── steganography/     # WLYR container, capacity, NumPy LSB encoder/decoder
 │   └── image_tools/       # Binary format validation, bit-planes, pixel comparison
-├── frontend/              # React + Vite + Tailwind CSS + Framer Motion
+├── frontend/              # React + Vite + Tailwind CSS + Framer Motion (codec tests in frontend/test)
 ├── scripts/               # Local launchers for Ubuntu and Windows
-├── tests/                 # 38 pytest unit & API integration tests
+├── tests/                 # pytest unit & API integration tests
 ├── DESIGN.md              # UI tokens, WCAG contrast ratios, and motion spec
 └── vercel.json
 ```

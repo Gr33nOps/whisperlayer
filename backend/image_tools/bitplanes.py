@@ -111,7 +111,7 @@ def analyze_image_xray(
     g_ones = round(float(np.mean(g_lsb)) * 100.0, 2)
     b_ones = round(float(np.mean(b_lsb)) * 100.0, 2)
 
-    # Pack LSB stream of first 4096 bytes (or full image if smaller) to gauge LSB randomness
+    # Pack the selected bit plane across the full image to gauge its randomness
     flat_bits = (rgb.reshape(-1) >> bit) & np.uint8(1)
     usable_bits = (flat_bits.size // 8) * 8
     packed_lsb = np.packbits(flat_bits[:usable_bits])
@@ -178,6 +178,8 @@ def compare_images(raw_a: bytes, raw_b: bytes) -> dict:
         arr_b = _to_rgb_array(img_b.image).astype(np.int16)
         delta = np.abs(arr_a - arr_b)
         max_delta = int(delta.max()) if delta.size else 0
+        # 127 -> 128 is a delta of 1 but flips all 8 bits, so compare bits rather than values
+        only_lsb = bool(np.all((arr_a ^ arr_b) <= 1))
         changed_channels = int(np.count_nonzero(delta))
         changed_pixels = int(np.count_nonzero(np.any(delta > 0, axis=-1)))
         total_pixels = img_a.width * img_a.height
@@ -197,7 +199,7 @@ def compare_images(raw_a: bytes, raw_b: bytes) -> dict:
             "max_channel_delta": max_delta,
             "mean_abs_delta": mean_abs_delta,
             "psnr_db": psnr,
-            "lsb_only_modification": (not exact_match) and changed_pixels > 0 and max_delta == 1,
+            "lsb_only_modification": (not exact_match) and changed_pixels > 0 and only_lsb,
         }
     else:
         pixel_diff = {
@@ -219,7 +221,7 @@ def compare_images(raw_a: bytes, raw_b: bytes) -> dict:
     elif pixel_diff and pixel_diff.get("same_dimensions") and pixel_diff.get("changed_pixels") == 0:
         explanation = (
             "The SHA-256 hashes differ, even though all visible RGB pixels match. "
-            "This happens when image metadata, container headers, or lossless compression settings change."
+            "This happens when metadata, transparency, or lossless compression settings change."
         )
     else:
         explanation = (

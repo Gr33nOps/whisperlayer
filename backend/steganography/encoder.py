@@ -102,6 +102,9 @@ def encode_secret(
     arr[:, :, :3] = flat_rgb.reshape(rgb.shape)
 
     encoded_img = Image.fromarray(arr)
+    if carrier.info.get("icc_profile"):
+        # Without its profile a wide-gamut photo would visibly shift color
+        encoded_img.info["icc_profile"] = carrier.info["icc_profile"]
 
     capacity_bytes = calculate_capacity_bytes(width, height)
     pixels_modified = (num_bits + 2) // 3

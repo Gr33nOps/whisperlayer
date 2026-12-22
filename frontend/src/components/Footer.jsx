@@ -7,10 +7,7 @@ export default function Footer({ onNavigate }) {
       <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8 text-sm">
         <button
           type="button"
-          onClick={() => {
-            onNavigate('home');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onClick={() => onNavigate('home')}
           className="inline-flex items-center gap-2 font-display font-medium text-paper hover:text-[#e8a838] transition-colors"
         >
           <BrandMark size={18} />

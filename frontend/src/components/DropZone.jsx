@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Upload, Loader2, X, Image as ImageIcon } from 'lucide-react';
+import { useTiffSupport } from '../engineContext';
 import { formatBytes } from '../services/api';
 
 export default function DropZone({
@@ -9,14 +10,21 @@ export default function DropZone({
   previewUrl,
   metadata,
   onClear,
-  accept = 'image/png,image/bmp,image/tiff,image/jpeg,image/webp,image/gif,.png,.bmp,.tif,.tiff,.jpg,.jpeg,.webp,.gif',
   title = 'Choose an image',
-  subtitle = 'PNG, BMP, TIFF, JPG, WebP, or GIF',
+  losslessOnly = false,
   compact = false,
   loading = false,
   scanning = false,
 }) {
   const inputRef = useRef(null);
+  const tiff = useTiffSupport();
+  const accept = `image/png,image/bmp,image/jpeg,image/webp,image/gif,.png,.bmp,.jpg,.jpeg,.webp,.gif${
+    tiff ? ',image/tiff,.tif,.tiff' : ''
+  }`;
+  const subtitle = losslessOnly
+    ? `Lossless ${tiff ? 'PNG, BMP, or TIFF' : 'PNG or BMP'}`
+    : `PNG, BMP, ${tiff ? 'TIFF, ' : ''}JPG, WebP, or GIF`;
+  const locked = loading || scanning;
   const [dragging, setDragging] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -43,7 +51,7 @@ export default function DropZone({
 
       <motion.button
         type="button"
-        disabled={loading}
+        disabled={locked}
         whileTap={{ scale: 0.992 }}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
@@ -54,7 +62,7 @@ export default function DropZone({
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          if (!loading) pick(e.dataTransfer.files);
+          if (!locked) pick(e.dataTransfer.files);
         }}
         aria-label={selectedFile ? `Replace ${title}` : title}
         className={`relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border py-5 text-center transition-colors ${
@@ -103,7 +111,7 @@ export default function DropZone({
         </span>
       </motion.button>
 
-      {selectedFile && onClear && !loading && (
+      {selectedFile && onClear && !locked && (
         <button
           type="button"
           onClick={(e) => {
@@ -111,7 +119,7 @@ export default function DropZone({
             onClear();
           }}
           aria-label="Remove image"
-          className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded border border-white/12 bg-[#090a0c]/90 text-ash hover:border-[#e05a52]/60 hover:text-[#e05a52] transition-colors"
+          className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded border border-white/[0.12] bg-[#090a0c]/90 text-ash hover:border-[#e05a52]/60 hover:text-[#e05a52] transition-colors"
         >
           <X className="h-3.5 w-3.5" />
         </button>

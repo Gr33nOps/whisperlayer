@@ -6,7 +6,8 @@ import base64
 import io
 from dataclasses import dataclass
 
-from PIL import Image, UnidentifiedImageError
+import numpy as np
+from PIL import Image, ImageOps
 
 from config import (
     CONVERT_TO_PNG_FORMATS,
@@ -20,6 +21,8 @@ from security.hashing import sha256_bytes
 from steganography.capacity import calculate_capacity_bytes, calculate_usable_payload_bytes
 
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+
+PILLOW_FORMATS = sorted(SUPPORTED_UPLOAD_FORMATS)
 
 FORMAT_MIME_MAP = {
     "PNG": "image/png",
@@ -78,6 +81,31 @@ class LoadedImage:
         }
 
 
+def _normalize_to_rgb(img: Image.Image) -> tuple[Image.Image, bool]:
+    """Convert any decoded mode to 8-bit RGB/RGBA so every later step can rely on it."""
+    has_alpha = img.mode in ("RGBA", "RGBa", "LA", "La", "PA") or "transparency" in img.info
+    if img.mode in ("RGB", "RGBA") and has_alpha == (img.mode == "RGBA"):
+        return img, has_alpha
+
+    # An ICC profile only stays valid when the pixels were already RGB
+    icc_profile = img.info.get("icc_profile") if img.mode in ("RGB", "RGBA", "P") else None
+
+    if img.mode.startswith("I;16"):
+        # Pillow clips 16-bit grayscale to white; keep the high byte instead
+        img = Image.fromarray((np.array(img).astype(np.uint16) >> 8).astype(np.uint8))
+    elif img.mode in ("I", "F"):
+        values = np.nan_to_num(np.array(img, dtype=np.float64), posinf=0.0, neginf=0.0)
+        low, high = float(values.min()), float(values.max())
+        span = (high - low) or 1.0
+        img = Image.fromarray(((values - low) * 255.0 / span).astype(np.uint8))
+
+    img = img.convert("RGBA" if has_alpha else "RGB")
+    img.info.pop("icc_profile", None)
+    if icc_profile:
+        img.info["icc_profile"] = icc_profile
+    return img, has_alpha
+
+
 def load_and_validate_image(raw_bytes: bytes) -> LoadedImage:
     """Inspect real file bytes (not filename extension) and validate the image."""
     if not raw_bytes:
@@ -92,36 +120,40 @@ def load_and_validate_image(raw_bytes: bytes) -> LoadedImage:
 
     # First pass: verify actual binary image structure
     try:
-        with Image.open(io.BytesIO(raw_bytes)) as probe:
+        # Only the supported decoders are enabled, which keeps the parser attack surface small
+        with Image.open(io.BytesIO(raw_bytes), formats=PILLOW_FORMATS) as probe:
             detected_format = (probe.format or "").upper()
+            if detected_format == "MPO":
+                # Phone cameras store JPEGs with an extra embedded preview as MPO
+                detected_format = "JPEG"
+            if probe.width * probe.height > MAX_IMAGE_PIXELS:
+                raise Image.DecompressionBombError("Too many pixels")
             probe.verify()
     except Image.DecompressionBombError as exc:
         raise ImageValidationError(
             "Image resolution is too large and exceeds safety limits.",
             code="IMAGE_TOO_LARGE",
         ) from exc
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except Exception as exc:  # Pillow plugins raise many types for malformed files
         raise ImageValidationError(
             "The uploaded file is not a valid or readable image. "
-            "WhisperLayer validates true image content rather than filename extensions.",
+            "WhisperLayer validates true image content rather than filename extensions. "
+            f"Supported formats are: {', '.join(PILLOW_FORMATS)}.",
             code="INVALID_IMAGE",
         ) from exc
 
-    if detected_format not in SUPPORTED_UPLOAD_FORMATS:
-        supported_list = ", ".join(sorted(SUPPORTED_UPLOAD_FORMATS))
-        raise ImageValidationError(
-            f"Unsupported image format '{detected_format or 'UNKNOWN'}'. "
-            f"Supported formats are: {supported_list}.",
-            code="UNSUPPORTED_FORMAT",
-        )
-
     # Second pass: load pixel data cleanly
     try:
-        img = Image.open(io.BytesIO(raw_bytes))
-        is_animated = bool(getattr(img, "is_animated", False) and getattr(img, "n_frames", 1) > 1)
+        img = Image.open(io.BytesIO(raw_bytes), formats=PILLOW_FORMATS)
+        is_animated = detected_format != "JPEG" and getattr(img, "n_frames", 1) > 1
         if is_animated:
             img.seek(0)
         img.load()
+        source_mode = img.mode
+        if detected_format in ("JPEG", "WEBP"):
+            # Converting drops EXIF, so bake the camera rotation into the pixels
+            img = ImageOps.exif_transpose(img)
+        img, has_alpha = _normalize_to_rgb(img)
     except Exception as exc:
         raise ImageValidationError(
             "Could not decode image pixel data. The image file may be corrupted.",
@@ -132,15 +164,6 @@ def load_and_validate_image(raw_bytes: bytes) -> LoadedImage:
     if width <= 0 or height <= 0:
         raise ImageValidationError("Image has invalid dimensions.", code="INVALID_DIMENSIONS")
 
-    if width * height > MAX_IMAGE_PIXELS:
-        raise ImageValidationError(
-            "Image dimensions exceed the maximum allowed pixel count.",
-            code="IMAGE_TOO_LARGE",
-        )
-
-    has_alpha = img.mode in ("RGBA", "LA", "PA") or (
-        img.mode == "P" and "transparency" in img.info
-    )
     is_lossless = detected_format in LOSSLESS_CARRIER_FORMATS
     requires_conversion = detected_format in CONVERT_TO_PNG_FORMATS
 
@@ -149,7 +172,7 @@ def load_and_validate_image(raw_bytes: bytes) -> LoadedImage:
         detected_format=detected_format,
         width=width,
         height=height,
-        mode=img.mode,
+        mode=source_mode,
         file_size=len(raw_bytes),
         has_alpha=has_alpha,
         is_animated=is_animated,

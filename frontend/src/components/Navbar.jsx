@@ -35,7 +35,6 @@ export default function Navbar({ activePage, onNavigate }) {
   const go = (id) => {
     onNavigate(id);
     setMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -127,7 +126,7 @@ export default function Navbar({ activePage, onNavigate }) {
                     aria-current={active ? 'page' : undefined}
                     className={`flex min-h-11 items-center justify-between rounded-lg border px-3.5 text-[15px] font-medium transition-colors ${
                       active
-                        ? 'border-[#e8a838] bg-[#e8a838]/12 text-paper'
+                        ? 'border-[#e8a838] bg-[#e8a838]/[0.12] text-paper'
                         : 'border-white/[0.09] bg-[#111317] text-ash hover:text-paper'
                     }`}
                   >

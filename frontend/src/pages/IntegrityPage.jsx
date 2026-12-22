@@ -124,6 +124,8 @@ export default function IntegrityPage({ sharedArtifact }) {
               <button
                 key={id}
                 type="button"
+                aria-pressed={active}
+                disabled={busy}
                 onClick={() => {
                   setMode(id);
                   setError('');
@@ -155,6 +157,7 @@ export default function IntegrityPage({ sharedArtifact }) {
                 <DropZone
                   compact
                   title="Choose original image"
+                  scanning={busy}
                   selectedFile={origFile}
                   previewUrl={origPreview}
                   metadata={compareResult?.original}
@@ -162,11 +165,13 @@ export default function IntegrityPage({ sharedArtifact }) {
                     setOrigFile(file);
                     setOrigPreview(URL.createObjectURL(file));
                     setCompareResult(null);
+                    setError('');
                   }}
                   onClear={() => {
                     setOrigFile(null);
                     setOrigPreview(null);
                     setCompareResult(null);
+                    setError('');
                   }}
                 />
               </div>
@@ -176,6 +181,7 @@ export default function IntegrityPage({ sharedArtifact }) {
                 <DropZone
                   compact
                   title="Choose comparison image"
+                  scanning={busy}
                   selectedFile={compFile}
                   previewUrl={compPreview}
                   metadata={compareResult?.comparison}
@@ -183,11 +189,13 @@ export default function IntegrityPage({ sharedArtifact }) {
                     setCompFile(file);
                     setCompPreview(URL.createObjectURL(file));
                     setCompareResult(null);
+                    setError('');
                   }}
                   onClear={() => {
                     setCompFile(null);
                     setCompPreview(null);
                     setCompareResult(null);
+                    setError('');
                   }}
                 />
               </div>
@@ -309,6 +317,7 @@ export default function IntegrityPage({ sharedArtifact }) {
             <DropZone
               compact
               title="Choose an image to hash"
+              scanning={busy}
               selectedFile={singleFile}
               previewUrl={singlePreview}
               metadata={singleResult?.metadata}
@@ -316,18 +325,25 @@ export default function IntegrityPage({ sharedArtifact }) {
                 setSingleFile(file);
                 setSinglePreview(URL.createObjectURL(file));
                 setSingleResult(null);
+                setError('');
               }}
               onClear={() => {
                 setSingleFile(null);
                 setSinglePreview(null);
                 setSingleResult(null);
+                setError('');
               }}
             />
 
             <input
               type="text"
               value={expectedHash}
-              onChange={(e) => setExpectedHash(e.target.value)}
+              onChange={(e) => {
+                setExpectedHash(e.target.value);
+                setSingleResult(null);
+                setError('');
+              }}
+              aria-label="Expected SHA-256 hash (optional)"
               placeholder="Optional: expected SHA-256 hash to verify"
               className="wl-input font-mono text-xs"
             />

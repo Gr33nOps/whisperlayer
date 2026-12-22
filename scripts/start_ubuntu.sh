@@ -26,10 +26,10 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-(cd "$ROOT_DIR/backend" && ./.venv/bin/python app.py) &
+(cd "$ROOT_DIR/backend" && exec ./.venv/bin/python app.py) &
 BACKEND_PID=$!
 
-(cd "$ROOT_DIR/frontend" && npm run dev) &
+(cd "$ROOT_DIR/frontend" && exec npx vite) &
 FRONTEND_PID=$!
 
 echo ""

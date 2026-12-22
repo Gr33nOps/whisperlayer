@@ -32,12 +32,14 @@ export default function CursorBackground() {
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerleave', onLeave);
+    // pointerleave never fires on window, only on elements
+    const root = document.documentElement;
+    root.addEventListener('pointerleave', onLeave);
 
     if (prefersReduced) {
       return () => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerleave', onLeave);
+        root.removeEventListener('pointerleave', onLeave);
       };
     }
 
@@ -118,7 +120,8 @@ export default function CursorBackground() {
         }
       }
 
-      if (p.active && !document.hidden) {
+      // Sleep once the light has caught up with a resting pointer
+      if (p.active && Math.hypot(p.x - sx, p.y - sy) > 0.25) {
         rafId = window.requestAnimationFrame(frame);
       }
     };
@@ -139,14 +142,18 @@ export default function CursorBackground() {
     };
 
     window.addEventListener('pointermove', wake, { passive: true });
+    window.addEventListener('resize', wake);
+    root.addEventListener('pointerleave', wake);
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointermove', wake);
-      window.removeEventListener('pointerleave', onLeave);
+      root.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', wake);
+      root.removeEventListener('pointerleave', wake);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [mouseX, mouseY]);

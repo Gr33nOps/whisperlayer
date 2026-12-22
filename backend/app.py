@@ -25,7 +25,7 @@ from image_tools import (
     load_and_validate_image,
     save_lossless_image,
 )
-from security import compare_hashes, sha256_bytes
+from security import compare_hashes, is_sha256_hex, sha256_bytes
 from steganography import (
     CapacityError,
     DecodingError,
@@ -53,6 +53,8 @@ def create_app() -> Flask:
     app = Flask(__name__)
     # Allow carrier image + optional attachment + form overhead
     app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_UPLOAD_BYTES + MAX_SECRET_FILE_BYTES + (2 * 1024 * 1024)
+    # Flask caps form fields at 500 KB by default, which would reject long secret messages
+    app.config["MAX_FORM_MEMORY_SIZE"] = app.config["MAX_CONTENT_LENGTH"]
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 
     @app.errorhandler(413)
@@ -126,8 +128,8 @@ def create_app() -> Flask:
                 code="WEAK_PASSWORD",
             )
 
-        message = request.form.get("message", "")
-        message = message if message.strip() != "" or len(message) > 0 else None
+        # Browsers rewrite newlines to CRLF inside multipart fields; restore what was typed
+        message = request.form.get("message", "").replace("\r\n", "\n") or None
 
         secret_file = request.files.get("secret_file")
         secret_filename = None
@@ -330,13 +332,19 @@ def create_app() -> Flask:
         if not image_file:
             return _error_response("Please upload an image to hash.", code="MISSING_IMAGE")
 
+        expected_hash = (request.form.get("expected_hash") or "").strip()
+        if expected_hash and not is_sha256_hex(expected_hash):
+            return _error_response(
+                "The expected hash must be a 64-character hexadecimal SHA-256 digest.",
+                code="INVALID_HASH",
+            )
+
         raw_image = image_file.read()
         try:
             loaded = load_and_validate_image(raw_image)
         except ImageValidationError as exc:
             return _error_response(str(exc), code=exc.code)
 
-        expected_hash = (request.form.get("expected_hash") or "").strip()
         verification = None
         if expected_hash:
             is_match = compare_hashes(loaded.sha256, expected_hash)

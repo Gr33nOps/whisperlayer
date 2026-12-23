@@ -1,43 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import DropZone from '../components/DropZone';
+import { Problem } from '../components/Message';
+import PageHeader from '../components/PageHeader';
+import SplitStage from '../components/SplitStage';
 import { analyzeXRay, formatBytes, loadPixels } from '../services/api';
 
-const VIEW_SPECS = [
-  { id: 'Original', kind: 'solid', color: '#f2f0eb' },
-  { id: 'Red', kind: 'solid', color: '#e05a52' },
-  { id: 'Green', kind: 'solid', color: '#4ac98b' },
-  { id: 'Blue', kind: 'solid', color: '#5b9cf6' },
-  { id: 'R-LSB', kind: 'bits', color: '#e05a52' },
-  { id: 'G-LSB', kind: 'bits', color: '#4ac98b' },
-  { id: 'B-LSB', kind: 'bits', color: '#5b9cf6' },
-  { id: 'Combined LSB', kind: 'bits', color: '#e8a838' },
+const VIEW_GROUPS = [
+  {
+    name: 'One bit of',
+    views: [
+      { id: 'Combined LSB', short: 'All', label: 'All bits' },
+      { id: 'R-LSB', short: 'Red', label: 'Red bits' },
+      { id: 'G-LSB', short: 'Green', label: 'Green bits' },
+      { id: 'B-LSB', short: 'Blue', label: 'Blue bits' },
+    ],
+  },
+  {
+    name: 'Full color of',
+    views: [
+      { id: 'Original', short: 'All', label: 'Picture' },
+      { id: 'Red', short: 'Red', label: 'Red' },
+      { id: 'Green', short: 'Green', label: 'Green' },
+      { id: 'Blue', short: 'Blue', label: 'Blue' },
+    ],
+  },
 ];
-
-function ViewSwatch({ kind, color }) {
-  if (kind === 'bits') {
-    return (
-      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="shrink-0">
-        <rect x="0" y="0" width="4" height="4" fill={color} />
-        <rect x="8" y="0" width="4" height="4" fill={color} fillOpacity="0.45" />
-        <rect x="4" y="4" width="4" height="4" fill={color} />
-        <rect x="0" y="8" width="4" height="4" fill={color} fillOpacity="0.45" />
-        <rect x="8" y="8" width="4" height="4" fill={color} />
-      </svg>
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className="size-2.5 shrink-0 rounded-[2px]"
-      style={{ backgroundColor: color }}
-    />
-  );
-}
+const VIEWS = VIEW_GROUPS.flatMap((group) => group.views);
 
 const CHANNELS = ['Red', 'Green', 'Blue'];
-const CHANNEL_COLORS = ['#e05a52', '#4ac98b', '#5b9cf6'];
+const CHANNEL_COLORS = ['#c22a1c', '#1c7d4d', '#2a5fc0'];
 
 const MAX_FRAME = 1100;
 
@@ -52,7 +44,6 @@ export default function ImageXRayPage({ sharedArtifact }) {
   const [view, setView] = useState('Combined LSB');
   const [plane, setPlane] = useState(0);
   const [zoom, setZoom] = useState(1);
-  const [split, setSplit] = useState(50);
   const [position, setPosition] = useState(null);
   const [balances, setBalances] = useState([0, 0, 0]);
 
@@ -171,375 +162,294 @@ export default function ImageXRayPage({ sharedArtifact }) {
 
   const signature = analysis?.statistics?.whisperlayer_signature;
 
+  const isBitView = view.endsWith('LSB');
+  const viewLabel = VIEWS.find((v) => v.id === view).label;
+  const layerLabel =
+    view === 'Original'
+      ? origPixels !== pixels
+        ? 'With the secret'
+        : 'Picture'
+      : isBitView
+        ? `${viewLabel}, plane ${plane}`
+        : viewLabel;
+
+  const inspectPointer = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const nx = Math.floor(
+      (w - w / zoom) / 2 + ((e.clientX - box.left) / box.width) * (w / zoom)
+    );
+    const ny = Math.floor(
+      (h - h / zoom) / 2 + ((e.clientY - box.top) / box.height) * (h / zoom)
+    );
+    setPosition({
+      x: Math.max(0, Math.min(w - 1, nx)),
+      y: Math.max(0, Math.min(h - 1, ny)),
+    });
+  };
+
   return (
-    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
-      <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-7 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
-            Image X-Ray
-          </h1>
-          <p className="mt-1.5 text-sm text-ash">
-            Separate RGB channels and bit planes to inspect pixel-level changes.
-          </p>
-        </div>
-
-        {sharedArtifact?.encodedFile && imageFile !== sharedArtifact.encodedFile && (
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() =>
-              inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalFile)
-            }
-            className="min-h-10 text-sm text-[#e8a838] hover:underline"
-          >
-            Inspect last encoded image
-          </button>
-        )}
-      </div>
-
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_272px] lg:grid-cols-[minmax(0,1fr)_310px]">
-        {/* LEFT: Optical Bit-Plane Viewport */}
-        <div className="min-w-0 space-y-4">
-          {/* Channel / Bit-plane buttons: single-row horizontal swipe strip on mobile, wrapped on sm+ */}
-          <div
-            className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-            role="group"
-            aria-label="X-Ray view"
-          >
-            {VIEW_SPECS.map((item) => {
-              const active = view === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setView(item.id)}
-                  className={`inline-flex min-h-10 sm:min-h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                    active
-                      ? 'border-[#e8a838] bg-[#e8a838]/[0.12] text-paper'
-                      : 'border-white/[0.1] bg-[#111317] text-ash hover:border-white/25 hover:text-paper'
-                  }`}
-                >
-                  <ViewSwatch kind={item.kind} color={item.color} />
-                  {item.id}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Bit plane depth + zoom strip */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 border-y border-white/[0.08] py-3">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-ash">
-              <span className="shrink-0">Bit plane</span>
-              <div className="grid grid-cols-8 gap-1 sm:flex">
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    aria-pressed={plane === p}
-                    onClick={() => setPlane(p)}
-                    className={`grid h-9 sm:size-7 place-items-center rounded font-mono text-xs transition-colors ${
-                      plane === p
-                        ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
-                        : 'border border-white/10 text-ash hover:text-paper'
-                    }`}
-                    title={`Bit plane ${p}${p === 0 ? ' (LSB)' : p === 7 ? ' (MSB)' : ''}`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-1" role="group" aria-label="Image zoom">
-              {[1, 2, 4].map((z) => (
-                <button
-                  key={z}
-                  type="button"
-                  aria-pressed={zoom === z}
-                  onClick={() => {
-                    setZoom(z);
-                    setPosition(null);
-                  }}
-                  className={`min-h-9 sm:min-h-8 rounded px-2.5 font-mono text-xs transition-colors ${
-                    zoom === z
-                      ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
-                      : 'border border-white/10 text-ash hover:text-paper'
-                  }`}
-                >
-                  {z * 100}%
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Interactive Split-Curtain Canvas */}
-          {pixels ? (
-            <div className="rounded-lg border border-white/[0.1] bg-[#0a0b0e] p-2 sm:p-3">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="relative mx-auto w-full touch-none overflow-hidden rounded-md border border-white/[0.1] bg-[#0c0d10]"
-                style={{
-                  aspectRatio: w / h,
-                  maxWidth: `${Math.min(820, Math.max(240, (520 * w) / h))}px`,
-                }}
-              onPointerMove={(e) => {
-                const box = e.currentTarget.getBoundingClientRect();
-                const nx = Math.floor(
-                  (w - w / zoom) / 2 + ((e.clientX - box.left) / box.width) * (w / zoom)
-                );
-                const ny = Math.floor(
-                  (h - h / zoom) / 2 + ((e.clientY - box.top) / box.height) * (h / zoom)
-                );
-                setPosition({
-                  x: Math.max(0, Math.min(w - 1, nx)),
-                  y: Math.max(0, Math.min(h - 1, ny)),
-                });
-              }}
+    <section className="wrap pb-20">
+      <PageHeader
+        title="X-Ray"
+        action={
+          sharedArtifact?.encodedFile &&
+          imageFile !== sharedArtifact.encodedFile && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => inspectFile(sharedArtifact.encodedFile, sharedArtifact.originalFile)}
+              className="link min-h-11"
             >
-              <canvas
-                ref={originalCanvasRef}
-                width={frameW}
-                height={frameH}
-                className="absolute inset-0 size-full"
-                aria-label="Original image"
-              />
-              <canvas
-                ref={processedCanvasRef}
-                width={frameW}
-                height={frameH}
-                className="absolute inset-0 size-full"
-                style={{ clipPath: `inset(0 0 0 ${split}%)` }}
-                aria-label={`${view} view`}
-              />
+              Open the picture you just sealed
+            </button>
+          )
+        }
+      >
+        Every color is three numbers of eight bits. Lay them out separately and hidden data shows as
+        a patch of even noise.
+      </PageHeader>
 
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 w-px bg-[#e8a838]"
-                style={{ left: `${split}%` }}
-              >
-              </div>
-
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 grid size-9 sm:size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#e8a838] bg-[#090a0c] font-mono text-[11px] text-[#e8a838]"
-                style={{ left: `clamp(20px, ${split}%, calc(100% - 20px))` }}
-              >
-                ‹›
-              </span>
-
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-3 top-3 flex justify-between text-[11px] font-medium"
-              >
-                <span
-                  className={`rounded border border-white/15 bg-[#090a0c]/90 px-2.5 py-0.5 text-paper transition-opacity duration-150 ${
-                    split < 18 ? 'opacity-0' : 'opacity-100'
-                  }`}
-                >
-                  Original
-                </span>
-                <span
-                  className={`rounded border border-[#e8a838]/35 bg-[#090a0c]/90 px-2.5 py-0.5 text-[#e8a838] transition-opacity duration-150 ${
-                    split > 82 ? 'opacity-0' : 'opacity-100'
-                  }`}
-                >
-                  {view === 'Original'
-                    ? origPixels !== pixels
-                      ? 'Stego'
-                      : 'Original'
-                    : view.endsWith('LSB')
-                      ? `${view} · Bit ${plane}`
-                      : view}
-                </span>
-              </div>
-
-              <input
-                aria-label="X-Ray image comparison split"
-                type="range"
-                value={split}
-                min={0}
-                max={100}
-                onChange={(e) => setSplit(Number(e.target.value))}
-                className="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
-              />
-              <div className="pointer-events-none absolute inset-0 rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#e8a838]" />
-            </motion.div>
-            </div>
-          ) : (
-            <div className="grid min-h-[280px] place-items-center rounded-lg border border-white/[0.08] bg-[#111317]/60 px-6 text-center text-sm text-ash">
-              {loading ? (
-                <span className="inline-flex items-center gap-2 text-[#e8a838]">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Decoding bit planes…
-                </span>
-              ) : (
-                <span>Drop an image below to inspect its channels and LSB bit planes.</span>
-              )}
-            </div>
-          )}
-
-          {error && (
-            <p role="alert" className="text-sm text-[#e05a52]">
-              {error}
-            </p>
-          )}
-
+      {!pixels ? (
+        <div className="sheet space-y-4 p-3 sm:p-5">
           <DropZone
-            compact
-            title={pixels ? 'Open another image' : 'Choose an image to inspect'}
-            selectedFile={imageFile}
-            previewUrl={analysis?.layers?.original}
-            metadata={analysis?.metadata}
+            title="Choose a picture to examine"
             loading={loading}
             onFileSelect={(file) => inspectFile(file, null)}
-            onClear={() => {
-              setImageFile(null);
-              setAnalysis(null);
-              setPixels(null);
-              setOrigPixels(null);
-              setPosition(null);
-              setError('');
-            }}
           />
+          <Problem>{error}</Problem>
         </div>
-
-        {/* RIGHT: Precision Pixel Inspector & Backend Forensics */}
-        <aside className="wl-surface divide-y divide-white/[0.08]">
-          <div className="p-4 sm:p-5">
-            <h2 className="font-display text-base font-semibold text-paper">Pixel inspector</h2>
-
-            <div className="mt-4 flex items-center gap-3">
-              <div
-                aria-label="Pixel color swatch"
-                className="size-11 shrink-0 rounded-md border border-white/20"
-                style={{ backgroundColor: `rgb(${pixel.join(',')})` }}
+      ) : (
+        <div className="grid items-start lg:grid-cols-[minmax(0,1fr)_21rem]">
+          {/* Light table */}
+          <div className="min-w-0 bg-film">
+            <div className="relative grid place-items-center p-3 sm:p-5">
+              <SplitStage
+                className="mx-auto w-full"
+                style={{ aspectRatio: `${w} / ${h}`, maxWidth: `calc(68vh * ${w / h})` }}
+                leftLabel={origPixels !== pixels ? 'Before' : 'Picture'}
+                rightLabel={layerLabel}
+                ariaLabel="Move the edge between the picture and its layer"
+                onPointerMove={inspectPointer}
+                left={
+                  <canvas
+                    ref={originalCanvasRef}
+                    width={frameW}
+                    height={frameH}
+                    role="img"
+                    aria-label="Picture"
+                    className="size-full"
+                    style={{ imageRendering: zoom > 1 ? 'pixelated' : 'auto' }}
+                  />
+                }
+                right={
+                  <canvas
+                    ref={processedCanvasRef}
+                    width={frameW}
+                    height={frameH}
+                    role="img"
+                    aria-label={`${viewLabel} view`}
+                    className="size-full"
+                    style={{ imageRendering: zoom > 1 ? 'pixelated' : 'auto' }}
+                  />
+                }
               />
-              <div className="min-w-0 font-mono">
-                <div className="text-sm font-medium text-paper">
-                  {pixels
-                    ? `#${pixel.map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`
-                    : '—'}
-                </div>
-                <div className="mt-0.5 text-xs tabular-nums text-ash">
-                  {pixels ? `X ${cursor.x} · Y ${cursor.y}` : 'No image loaded'}
-                </div>
-              </div>
+              {loading && (
+                <span className="absolute inset-0 grid place-items-center bg-film/80">
+                  <Loader2 aria-label="Reading the picture" className="h-7 w-7 animate-spin text-signal" />
+                </span>
+              )}
             </div>
 
-            {pixels && (
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                {['x', 'y'].map((axis) => (
-                  <label key={axis} className="text-xs text-ash">
-                    {axis.toUpperCase()}
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={(axis === 'x' ? w : h) - 1}
-                      value={cursor[axis]}
-                      onChange={(e) => {
-                        const limit = (axis === 'x' ? w : h) - 1;
-                        const val = Math.max(
-                          0,
-                          Math.min(limit, Math.trunc(Number(e.target.value)) || 0)
-                        );
-                        setPosition({ ...cursor, [axis]: val });
-                      }}
-                      className="wl-input mt-1 !min-h-10 sm:!min-h-9 !px-2.5 !py-1 font-mono text-[16px] sm:text-xs tabular-nums"
-                    />
-                  </label>
+            <div className="flex flex-col gap-5 px-3 pb-6 sm:px-5">
+              <div className="flex flex-wrap justify-between gap-x-8 gap-y-4">
+                {VIEW_GROUPS.map((group) => (
+                  <div key={group.name}>
+                    <span aria-hidden="true" className="mb-2 block text-base">
+                      {group.name}
+                    </span>
+                    <div className="switch" role="group" aria-label={group.name}>
+                      {group.views.map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          aria-pressed={view === v.id}
+                          onClick={() => setView(v.id)}
+                        >
+                          {v.short}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
-            )}
 
-            <div className="mt-5 space-y-2.5">
-              {CHANNELS.map((channel, c) => (
-                <div key={channel} className="flex items-center justify-between gap-2 font-mono text-xs">
-                  <span className="inline-flex items-center gap-1.5" style={{ color: CHANNEL_COLORS[c] }}>
-                    <span>{channel[0]}</span>
-                    <span className="inline-block w-7 text-right tabular-nums text-ash">
-                      {pixels ? pixel[c] : '—'}
-                    </span>
-                  </span>
-                  <span
-                    className="flex gap-1"
-                    aria-label={`${channel}: ${pixel[c].toString(2).padStart(8, '0')}`}
-                  >
-                    {pixel[c]
-                      .toString(2)
-                      .padStart(8, '0')
-                      .split('')
-                      .map((n, i) => (
-                        <span
-                          aria-hidden="true"
-                          key={i}
-                          className={`rounded px-[3px] py-[1px] ${
-                            i === 7
-                              ? 'bg-[#e8a838]/20 text-[#e8a838] font-semibold'
-                              : i === 7 - plane
-                                ? 'text-paper underline'
-                                : 'text-quiet'
-                          }`}
-                        >
-                          {pixels ? n : '–'}
-                        </span>
-                      ))}
-                  </span>
+              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+                <div>
+                  <div className="mb-2 flex justify-between gap-6 text-base">
+                    <span>Bit plane 7, most visible</span>
+                    <span>0, hidden</span>
+                  </div>
+                  <div className="switch w-full" role="group" aria-label="Bit plane">
+                    {[7, 6, 5, 4, 3, 2, 1, 0].map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        aria-label={`Bit plane ${p}`}
+                        aria-pressed={isBitView && plane === p}
+                        onClick={() => {
+                          setPlane(p);
+                          if (!isBitView) setView('Combined LSB');
+                        }}
+                        className="flex-1 !px-0 tabular-nums sm:!px-4"
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ))}
+                <div>
+                  <span id="zoom-label" className="mb-2 block text-base">
+                    Zoom
+                  </span>
+                  <div className="switch" role="group" aria-labelledby="zoom-label">
+                    {[1, 2, 4].map((z) => (
+                      <button
+                        key={z}
+                        type="button"
+                        aria-pressed={zoom === z}
+                        onClick={() => {
+                          setZoom(z);
+                          setPosition(null);
+                        }}
+                      >
+                        {z}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5">
-            <h3 className="text-xs font-medium text-ash mb-3">
-              Bit balance · plane <span className="font-mono text-paper">{plane}</span>
-            </h3>
-            <div className="space-y-2.5">
+          {/* Reading for the pixel under the pointer */}
+          <aside className="sheet p-3 pt-5 sm:p-6 lg:min-h-full" aria-label="Readings">
+            <div className="grid grid-cols-[4.5rem_1fr_1fr] items-end gap-3">
+              <div
+                role="img"
+                aria-label={`Pixel color rgb ${pixel.join(', ')}`}
+                className="h-full min-h-[4.5rem] border-2 border-ink"
+                style={{ backgroundColor: `rgb(${pixel.join(',')})` }}
+              />
+              {['x', 'y'].map((axis) => (
+                <label key={axis} className="font-semibold">
+                  {axis === 'x' ? 'Across' : 'Down'}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={(axis === 'x' ? w : h) - 1}
+                    value={cursor[axis]}
+                    onChange={(e) => {
+                      const limit = (axis === 'x' ? w : h) - 1;
+                      const value = Math.trunc(Number(e.target.value)) || 0;
+                      setPosition({ ...cursor, [axis]: Math.max(0, Math.min(limit, value)) });
+                    }}
+                    className="field mt-1 !px-2.5 tabular-nums"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <table className="data mt-5 w-full">
+              <caption className="sr-only">Value and bits of each color at this pixel</caption>
+              <tbody>
+                {CHANNELS.map((channel, c) => (
+                  <tr key={channel}>
+                    <th scope="row" className="py-1 pr-2 text-left font-sans font-semibold">
+                      {channel}
+                    </th>
+                    <td className="pr-3 text-right">{pixel[c]}</td>
+                    <td className="text-right">
+                      <span aria-label={pixel[c].toString(2).padStart(8, '0')}>
+                        {[...pixel[c].toString(2).padStart(8, '0')].map((bit, i) => (
+                          <span
+                            key={i}
+                            aria-hidden="true"
+                            className={`inline-block w-[1.15em] text-center ${
+                              i === 7 - plane ? 'bg-ink font-bold text-signal' : ''
+                            }`}
+                          >
+                            {bit}
+                          </span>
+                        ))}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <h2 className="mt-7 text-2xl">Bits set in plane {plane}</h2>
+            <p className="mt-1 text-base text-ink-soft">Random data sits close to half.</p>
+            <div className="mt-3 space-y-2">
               {CHANNELS.map((channel, c) => (
-                <div key={channel} className="flex items-center gap-2.5">
-                  <span className="w-3 font-mono text-xs" style={{ color: CHANNEL_COLORS[c] }}>
-                    {channel[0]}
-                  </span>
-                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                    <div
-                      className="h-full transition-all duration-300"
+                <div key={channel} className="grid grid-cols-[3.25rem_1fr_3.5rem] items-center gap-3">
+                  <span>{channel}</span>
+                  <span className="relative h-3 bg-paper-edge">
+                    <span
+                      className="absolute inset-y-0 left-0"
                       style={{ width: `${balances[c]}%`, backgroundColor: CHANNEL_COLORS[c] }}
                     />
-                  </div>
-                  <span className="w-12 text-right font-mono text-xs tabular-nums text-ash">
-                    {pixels ? `${balances[c].toFixed(1)}%` : '—'}
+                    <span className="absolute -inset-y-1 left-1/2 w-[2px] bg-ink" />
                   </span>
+                  <span className="text-right font-semibold tabular-nums">{balances[c].toFixed(1)}%</span>
                 </div>
               ))}
             </div>
-          </div>
 
-          {analysis && (
-            <div className="p-4 sm:p-5 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-ash">Container signature</span>
-                <span
-                  className={`font-mono ${
-                    signature?.detected ? 'text-[#e8a838] font-medium' : 'text-quiet'
-                  }`}
-                >
-                  {signature?.detected
-                    ? `WLYR v${signature.version} (${formatBytes(signature.total_container_bytes)})`
-                    : 'None detected'}
+            <h2 className="mt-7 text-2xl">
+              {signature?.detected ? 'WhisperLayer secret found' : 'No WhisperLayer secret'}
+            </h2>
+            <p className="mt-1 text-base text-ink-soft">
+              {signature?.detected
+                ? `${formatBytes(signature.total_container_bytes)} of sealed data starts at the first pixel.`
+                : 'Bit plane 0 does not begin with the WhisperLayer marker.'}{' '}
+              Entropy {analysis?.statistics.lsb_byte_entropy} of 8.
+            </p>
+          </aside>
+
+          <div className="sheet flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t-2 border-ink px-3 py-3 sm:px-5 lg:col-span-2">
+            <p className="min-w-0 break-words">
+              <span className="font-semibold">{imageFile?.name}</span>
+              {analysis?.metadata && (
+                <span className="text-ink-soft">
+                  {` ${analysis.metadata.format}, ${analysis.metadata.width} × ${analysis.metadata.height}, ${formatBytes(analysis.metadata.file_size)}`}
                 </span>
+              )}
+            </p>
+            <button
+              type="button"
+              disabled={loading}
+              className="link min-h-11"
+              onClick={() => {
+                setImageFile(null);
+                setAnalysis(null);
+                setPixels(null);
+                setOrigPixels(null);
+                setPosition(null);
+                setError('');
+              }}
+            >
+              Examine another picture
+            </button>
+            {error && (
+              <div className="w-full">
+                <Problem>{error}</Problem>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-ash">LSB entropy</span>
-                <span className="font-mono tabular-nums text-paper">
-                  {analysis.statistics.lsb_byte_entropy} / 8.0
-                </span>
-              </div>
-            </div>
-          )}
-        </aside>
-      </div>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

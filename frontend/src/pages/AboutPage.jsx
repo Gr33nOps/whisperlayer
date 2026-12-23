@@ -1,189 +1,156 @@
 import React, { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 
-function InteractiveLsbFlipper() {
-  const base = { r: 168, g: 126, b: 64 };
-  const [bits, setBits] = useState({ r: 1, g: 0, b: 1 });
+const BASE = [168, 126, 64];
+const NAMES = ['Red', 'Green', 'Blue'];
 
-  const mod = {
-    r: (base.r & 0xfe) | bits.r,
-    g: (base.g & 0xfe) | bits.g,
-    b: (base.b & 0xfe) | bits.b,
-  };
-
-  const toBin = (n) => n.toString(2).padStart(8, '0');
+function BitFlipper() {
+  const [bits, setBits] = useState([1, 0, 1]);
+  const mixed = BASE.map((value, i) => (value & 0xfe) | bits[i]);
 
   return (
-    <div className="wl-surface p-5 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
-        <h2 className="font-display text-lg font-semibold text-paper">
-          Least significant bit flipper
-        </h2>
-        <span className="text-xs text-ash">Click the highlighted rightmost bit on R, G, or B</span>
+    <div className="sheet grid lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
+      {/* The two colors touch, so the eye can hunt for an edge that is barely there */}
+      <div className="grid min-h-[14rem] grid-cols-2">
+        <div className="flex items-end p-4 font-semibold text-ink" style={{ backgroundColor: `rgb(${BASE})` }}>
+          Original pixel
+        </div>
+        <div className="flex items-end p-4 font-semibold text-ink" style={{ backgroundColor: `rgb(${mixed})` }}>
+          Carrying {bits.join('')}
+        </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-12 items-center">
-        <div className="md:col-span-5 grid grid-cols-2 gap-3">
-          <div>
-            <div
-              className="h-24 w-full rounded-md border border-white/15"
-              style={{ backgroundColor: `rgb(${base.r}, ${base.g}, ${base.b})` }}
-            />
-            <div className="mt-2 text-xs text-paper">Original</div>
-            <div className="font-mono text-xs text-ash">
-              {base.r}, {base.g}, {base.b}
-            </div>
-          </div>
-
-          <div>
-            <div
-              className="h-24 w-full rounded-md border border-[#e8a838]/50"
-              style={{ backgroundColor: `rgb(${mod.r}, ${mod.g}, ${mod.b})` }}
-            />
-            <div className="mt-2 text-xs text-[#e8a838]">With hidden bits</div>
-            <div className="font-mono text-xs text-paper">
-              {mod.r}, {mod.g}, {mod.b}
-            </div>
-          </div>
-        </div>
-
-        <div className="md:col-span-7 divide-y divide-white/[0.08] border-t border-b border-white/[0.08] font-mono text-xs">
-          {[
-            { k: 'r', label: 'Red', val: mod.r, color: '#e05a52' },
-            { k: 'g', label: 'Green', val: mod.g, color: '#4ac98b' },
-            { k: 'b', label: 'Blue', val: mod.b, color: '#5b9cf6' },
-          ].map(({ k, label, val, color }) => {
-            const bin = toBin(val);
+      <div className="p-4 sm:p-7">
+        <h2 className="text-4xl">Try to see the edge</h2>
+        <p className="mt-2 max-w-[48ch] text-ink-soft">
+          One pixel holds three hidden bits. Flip them and the color moves by at most 1 in 255.
+        </p>
+        <div className="data mt-5 space-y-2 !text-lg">
+          {NAMES.map((name, i) => {
+            const binary = mixed[i].toString(2).padStart(8, '0');
             return (
-              <div key={k} className="flex items-center justify-between py-2.5">
-                <span style={{ color }}>
-                  {label} <span className="text-paper tabular-nums">{val}</span>
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="tracking-wider text-quiet">{bin.slice(0, 7)}</span>
+              <div key={name} className="flex items-center gap-4">
+                <span className="w-14 font-sans font-semibold">{name}</span>
+                <span className="w-10 text-right">{mixed[i]}</span>
+                <span className="ml-auto flex items-center sm:ml-6">
+                  <span className="tracking-[0.15em]">{binary.slice(0, 7)}</span>
                   <button
                     type="button"
-                    onClick={() => setBits((prev) => ({ ...prev, [k]: prev[k] ^ 1 }))}
-                    className="min-h-8 min-w-8 rounded border border-[#e8a838] bg-[#e8a838]/15 px-2.5 py-0.5 font-semibold text-[#e8a838] hover:bg-[#e8a838] hover:text-[#090a0c] transition-colors"
+                    aria-label={`Flip the last ${name.toLowerCase()} bit, now ${bits[i]}`}
+                    onClick={() => setBits((prev) => prev.map((b, j) => (j === i ? b ^ 1 : b)))}
+                    className="ml-1 size-11 bg-ink font-bold text-signal hover:bg-stop hover:text-paper-white"
                   >
-                    {bin.slice(7)}
+                    {bits[i]}
                   </button>
-                </div>
+                </span>
               </div>
             );
           })}
-          <div className="py-2 text-right text-ash">
-            Stored bits: <span className="text-[#e8a838] font-semibold">{bits.r}{bits.g}{bits.b}</span> · max color shift ±1/255
-          </div>
         </div>
       </div>
     </div>
   );
 }
 
-export default function AboutPage({ onNavigate }) {
+const HEADER_FIELDS = [
+  { name: 'WLYR', bytes: 4, text: 'The four letters that mark a WhisperLayer picture.' },
+  { name: 'Settings', bytes: 4, text: 'Format version, key method, and whether there is a message, a file or both.' },
+  { name: 'Salt', bytes: 16, text: 'Random. Makes the same password produce a different key every time.' },
+  { name: 'Nonce', bytes: 12, text: 'Random. Used once for this encryption and never again.' },
+  { name: 'Length', bytes: 4, text: 'How many sealed bytes follow.' },
+];
+const FIELD_COLORS = ['bg-signal text-ink', 'bg-paper text-ink', 'bg-blush text-ink', 'bg-film text-paper', 'bg-paper text-ink'];
+
+const SOURCES = [
+  ['StegOnline', 'WTFPL', 'Exploring pictures one bit plane at a time', 'https://github.com/Ge0rg3/StegOnline'],
+  ['Stegano', 'GPL-3.0, concepts studied only', 'Hiding data in the lowest bits', 'https://github.com/cedricbonhomme/stegano'],
+  ['Stego-Toolkit', 'MIT', 'Using entropy to look for hidden data', 'https://github.com/dominicbreuker/stego-toolkit'],
+  ['LSB-Steganography', 'MIT', 'Storing the length ahead of the data', 'https://github.com/RobinDavid/LSB-Steganography'],
+];
+
+export default function AboutPage() {
   return (
-    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
-      <div className="max-w-[960px] space-y-8 sm:space-y-10">
-      <div className="border-b border-white/[0.09] pb-6">
-        <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
-          How WhisperLayer works
-        </h1>
-        <p className="mt-1.5 max-w-[56ch] text-sm text-ash">
-          Steganography hides the presence of a message; authenticated encryption protects its
-          contents. WhisperLayer never writes plaintext into pixels.
+    <section className="wrap pb-20">
+      <PageHeader title="How it works">
+        Two old ideas together. Encryption makes the message unreadable. Steganography hides that
+        there is a message.
+      </PageHeader>
+
+      <BitFlipper />
+
+      <div className="grid gap-x-16 gap-y-12 py-16 lg:grid-cols-[7fr_5fr] lg:py-20">
+        <div>
+          <h2 className="text-5xl">First it is locked</h2>
+          <div className="mt-4 max-w-[58ch] space-y-4 text-lg text-blush">
+            <p>
+              Your password goes through Scrypt, which is slow on purpose, so guessing passwords is
+              expensive. The result is a 256-bit key.
+            </p>
+            <p>
+              That key seals your message with AES-256-GCM. If the password is wrong, or a single
+              sealed bit was changed on the way, it refuses to open instead of returning garbage.
+            </p>
+          </div>
+        </div>
+        <div>
+          <h2 className="text-5xl">Then it is scattered</h2>
+          <p className="mt-4 max-w-[48ch] text-lg text-blush">
+            The sealed bytes replace the last bit of red, green and blue, pixel after pixel from the
+            top left corner. Transparency and unused pixels are left alone. An image of 1200 × 800
+            has room for about 350 KB.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-5xl">The first 40 bytes</h2>
+        <p className="mt-3 max-w-[60ch] text-lg text-blush">
+          Every sealed picture begins with the same header, drawn here to scale. The encrypted
+          message follows it.
         </p>
-      </div>
-
-      <InteractiveLsbFlipper />
-
-      {/* Encryption vs Steganography — clean hairline architectural columns */}
-      <div className="grid gap-8 border-t border-white/[0.09] pt-8 sm:grid-cols-2">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-paper">
-            Authenticated encryption
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ash">
-            Passwords derive a 256-bit key through Scrypt with a fresh 16-byte salt. Payloads are
-            sealed with AES-256-GCM and a unique 12-byte nonce, binding header metadata as
-            associated data so a wrong password or single flipped bit fails verification.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="font-display text-lg font-semibold text-paper">
-            Lossless LSB steganography
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ash">
-            Encrypted bytes are written sequentially into bit 0 of Red, Green, and Blue channels
-            (3 bits per pixel). Alpha transparency and unused trailing pixels remain unchanged.
-            SHA-256 hashing catches any modification after transfer.
-          </p>
-        </div>
-      </div>
-
-      {/* WLYR v1 Binary Container Layout */}
-      <div className="border-t border-white/[0.09] pt-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
-          <h2 className="font-display text-lg font-semibold text-paper">
-            WLYR v1 container structure
-          </h2>
-          <span className="font-mono text-xs text-quiet">40-byte header + ciphertext</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-px overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.09] font-mono text-xs">
-          {[
-            ['Magic', '"WLYR"', '4 B'],
-            ['Meta', 'v1 · Scrypt', '4 B'],
-            ['Salt', 'Random', '16 B'],
-            ['Nonce', 'Unique', '12 B'],
-            ['Length', 'uint32', '4 B'],
-            ['Cipher', 'AES-GCM', 'N + 16 B'],
-          ].map(([k, v, sz]) => (
-            <div key={k} className="bg-[#111317] p-3">
-              <div className="text-[11px] text-[#e8a838]">{k}</div>
-              <div className="mt-1 text-paper">{v}</div>
-              <div className="mt-0.5 text-[11px] text-quiet">{sz}</div>
+        <div className="mt-6 flex h-24 sm:h-28" aria-hidden="true">
+          {HEADER_FIELDS.map((field, i) => (
+            <div
+              key={field.name}
+              style={{ flexGrow: field.bytes, flexBasis: 0 }}
+              className={`flex min-w-0 items-end overflow-hidden p-1.5 font-display text-xl font-extrabold leading-none sm:p-3 sm:text-3xl ${FIELD_COLORS[i]}`}
+            >
+              {field.bytes}
             </div>
           ))}
         </div>
-      </div>
-
-      {/* Open-Source Research Credits */}
-      <div className="border-t border-white/[0.09] pt-8">
-        <h2 className="font-display text-lg font-semibold text-paper mb-4">
-          Open-source research &amp; attribution
-        </h2>
-        <div className="divide-y divide-white/[0.08] border-t border-b border-white/[0.08] text-sm">
-          {[
-            ['StegOnline', 'WTFPL', 'Bit-plane inspection concepts', 'https://github.com/Ge0rg3/StegOnline'],
-            ['Stegano', 'GPL-3.0 (concepts studied only)', 'Clean-room Python LSB implementation', 'https://github.com/cedricbonhomme/stegano'],
-            ['Stego-Toolkit', 'MIT', 'Entropy and plane investigation concepts', 'https://github.com/dominicbreuker/stego-toolkit'],
-            ['LSB-Steganography', 'MIT', 'Length-prefixed binary embedding concepts', 'https://github.com/RobinDavid/LSB-Steganography'],
-          ].map(([name, lic, note, url]) => (
-            <a
-              key={name}
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between gap-4 py-3.5 hover:text-[#e8a838] transition-colors"
-            >
-              <div className="min-w-0">
-                <span className="font-medium text-paper">{name}</span>
-                <span className="ml-2.5 font-mono text-xs text-quiet">{lic}</span>
-                <span className="block text-xs text-ash mt-0.5">{note}</span>
+        <dl className="mt-5 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {HEADER_FIELDS.map((field, i) => (
+            <div key={field.name} className="flex gap-3">
+              <span aria-hidden="true" className={`mt-1.5 size-4 shrink-0 ${FIELD_COLORS[i]}`} />
+              <div>
+                <dt className="font-semibold">
+                  {field.name}, {field.bytes} bytes
+                </dt>
+                <dd className="max-w-[38ch] text-blush">{field.text}</dd>
               </div>
-              <ExternalLink className="h-4 w-4 shrink-0 text-quiet" />
-            </a>
+            </div>
           ))}
-        </div>
-
-        <div className="mt-6">
-          <button type="button" className="wl-btn-primary" onClick={() => onNavigate('hide')}>
-            Hide a secret
-          </button>
-        </div>
+        </dl>
       </div>
+
+      <div className="pt-16 lg:pt-20">
+        <h2 className="text-5xl">Learned from</h2>
+        <ul className="mt-5 grid gap-x-16 gap-y-5 sm:grid-cols-2">
+          {SOURCES.map(([name, license, idea, url]) => (
+            <li key={name}>
+              <a href={url} target="_blank" rel="noreferrer" className="link text-lg">
+                {name}
+              </a>
+              <span className="block text-blush">
+                {idea}. {license}.
+              </span>
+            </li>
+          ))}
+        </ul>
+        <a href="#hide" className="btn btn-signal mt-12">
+          Hide a secret
+        </a>
       </div>
     </section>
   );

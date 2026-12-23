@@ -649,7 +649,7 @@ export async function browserRevealSecret({ image, password }) {
     plaintext = new Uint8Array(plainBuf);
   } catch {
     throw makeError(
-      'Incorrect password or modified image data. AES-256-GCM authentication failed — double-check your password and use the unedited carrier image.',
+      'Incorrect password or modified image data. AES-256-GCM authentication failed. Double-check your password and use the unedited carrier image.',
       'WRONG_PASSWORD_OR_TAMPERED',
       lossyWarn
     );
@@ -812,7 +812,7 @@ export async function browserCompareImages({ originalImage, comparisonImage }) {
   if (exactMatch) {
     explanation = 'Both files produce the exact same SHA-256 digest and are bit-for-bit identical.';
   } else if (pixelComparison.lsb_only_modification) {
-    explanation = `SHA-256 hashes differ, yet pixel values shift by at most ±1 per RGB channel (PSNR ${pixelComparison.psnr_db} dB) — the exact signature of LSB steganography.`;
+    explanation = `SHA-256 hashes differ, yet pixel values shift by at most ±1 per RGB channel (PSNR ${pixelComparison.psnr_db} dB), the exact signature of LSB steganography.`;
   } else if (pixelComparison.same_dimensions && pixelComparison.changed_pixels === 0) {
     explanation = 'SHA-256 hashes differ even though RGB pixels match (container metadata, compression, or transparency changed).';
   } else {

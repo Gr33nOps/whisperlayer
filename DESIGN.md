@@ -1,28 +1,65 @@
-# WHISPERLAYER — DESIGN.md
+# WhisperLayer design
 
-## Visual World
-**Optical Darkroom & Cryptographic Instrument.**  
-Color and materiality come from darkroom film stock, photographic silver-halide paper, and warm tungsten safelight optics — avoiding preset SaaS purple gradients, glowing halos, card trios, and decorative glass blur.
+## Idea
+A photographic darkroom. The page is the room under a red safelight, work happens on sheets of
+silver paper, and pictures sit on black film. Hidden data is the only thing that glows.
 
-## Color System (WCAG AA Verified)
-| Token | Hex | Role | Contrast on `#090a0c` |
+That last rule carries the most weight: the signal color marks hidden data and the control that
+acts on it. It is not decoration.
+
+## Color
+| Token | Hex | Use |
+|---|---|---|
+| `room` | `#3a0c09` | Page background |
+| `room-deep` | `#260705` | Footer, unlit bits |
+| `paper` | `#e6e7e4` | Sheets, text on the room |
+| `paper-white` | `#f8f8f6` | Form fields |
+| `ink` | `#17100e` | Text and main buttons on paper |
+| `ink-soft` | `#57504c` | Supporting text on paper |
+| `blush` | `#e6bfb4` | Supporting text on the room and on film |
+| `film` | `#0f0908` | Behind pictures |
+| `signal` | `#f7b02e` | Lit bits, current page, selected layer, focus on dark |
+| `stop` | `#a31d0e` | Errors, focus on paper |
+| `fixed` | `#0b6141` | Verified and identical |
+
+Measured contrast (WCAG AA needs 4.5:1):
+
+| Pair | Ratio | Pair | Ratio |
 |---|---|---|---|
-| `ground` | `#090a0c` | Primary canvas ground | — |
-| `bench` | `#111317` | Instrument surface (1px border elevation) | — |
-| `paper` | `#f2f0eb` | Primary ink & tactile primary button fill | `18.1:1` |
-| `ash` | `#a3a199` | Secondary reading copy | `7.6:1` |
-| `quiet` | `#8b8981` | Technical captions, placeholders, metadata | `5.6:1` |
-| `amber.signal` | `#e8a838` | Active Bit-0 highlight, shutter blade, focus ring, caret | `9.8:1` |
-| Semantic Verified | `#4ac98b` | AES-256-GCM authentication & SHA-256 `MATCH` | `9.4:1` |
-| Semantic Alert | `#e05a52` | Decryption failure, invalid file, capacity overflow | `5.1:1` |
+| paper on room | 13.7 | ink on paper | 15.1 |
+| blush on room | 10.1 | ink-soft on paper | 6.4 |
+| blush on film | 11.7 | ink on signal | 10.0 |
+| paper-white on stop | 7.2 | stop on paper | 6.2 |
+| paper-white on fixed | 7.1 | fixed on paper | 6.0 |
 
-## Typography
-- **Display / Headings:** `Space Grotesk` (`text-wrap: balance`, tight tracking capped at `-0.04em`)
-- **Body / Controls:** `Plus Jakarta Sans` (`15px` native-spaced navigation, `65–75ch` reading measure)
-- **Data / Bits / Hashes:** `IBM Plex Mono` with `font-variant-numeric: tabular-nums`
+## Type
+Fonts are self-hosted, so opening the site contacts no font service.
 
-## Motion Thesis
-- **Focal moment:** The interactive `OpticalHeroStage` shutter smoothly clips between the visible carrier and its real-time Bit-0 LSB plane while an optical loupe reads exact pixel bits under the pointer, paired with one-click `Visible / Split / Bit 0` shutter presets.
-- **Continuity & Timing:** Faster exit (`130ms`) than arrival (`240ms`) using exponential ease-out `cubic-bezier(0.16, 1, 0.3, 1)`. Navigation and mode switches use shared-element `layoutId` hairlines.
-- **Hover Physics:** Hovered buttons keep stationary hitboxes while inner children carry subtle directional translation (never sliding out from under the pointer).
-- **Performance & Accessibility:** Cursor backdrop runs on GPU MotionValues + visibility-aware rAF canvas (pauses automatically when hidden or idle). `<MotionConfig reducedMotion="user">` removes spatial travel while preserving clear opacity and state feedback.
+- **Sofia Sans Extra Condensed**, 800: headings, navigation, tool names, short recovered messages.
+- **Sofia Sans**: everything people read or fill in. Body size is 17px.
+- **Sometype Mono**: bits, hashes and file names only. Not a label style.
+
+Sentence case everywhere. No labels above headings.
+
+## Shape and layout
+- Sheets and pictures have square corners, like cut paper. Controls have a 3px radius.
+- No shadows, glows, blur or gradients. Depth comes from paper lying on a dark room.
+- One sheet per task. Do not nest cards inside it.
+- A row of exclusive choices is one joined `.switch`, not separate buttons.
+- The home photograph runs off the right edge of the page. The film strip scrolls sideways on phones.
+- All five destinations stay visible on phones. There is no menu button.
+
+## Pictures are real
+Everything on the home page is computed from `public/sample-dusk.jpg` in `src/lib/photoLab.js`. The
+phrase is written into bit 0 and read back out of it. Do not replace it with a drawn mockup.
+
+## Motion
+- The lens crosses the photograph once on arrival, then follows the pointer.
+- Pictures and recovered secrets "develop" when they appear.
+- A lamp sweeps the picture while it is being sealed or read.
+
+Nothing else moves by itself. With reduced motion on, all three are still.
+
+## Words
+Say picture, secret, password, seal, reveal. Keep LSB, PSNR and entropy for the X-Ray, Integrity and
+How it works pages, next to an explanation.

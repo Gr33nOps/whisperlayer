@@ -4,7 +4,7 @@
 
 Hide encrypted text and small files inside lossless images, inspect pixel bit planes, and verify SHA-256 file integrity.
 
-Built with React, Vite, Tailwind CSS, Framer Motion, and a dual-engine `WLYR v1` architecture:
+Built with React, Vite, Tailwind CSS, and a dual-engine `WLYR v1` architecture:
 - **Online (Cloudflare Workers):** Runs AES-256-GCM, Scrypt (`@noble/hashes`), zlib (`fflate`), lossless PNG/BMP encoding, X-Ray, and SHA-256 directly on-device in the browser — images never leave your machine and there is no serverless upload cap. PNG and BMP carriers are supported; images are limited to 40 megapixels.
 - **Local (Ubuntu / Windows):** Automatically connects to the Python Flask backend (`cryptography`, `Pillow`, `NumPy`) when running locally, adding full TIFF support. Both engines read and write identical `WLYR v1` containers.
 
@@ -12,7 +12,7 @@ Built with React, Vite, Tailwind CSS, Framer Motion, and a dual-engine `WLYR v1`
 
 - **Hide** — Encrypts a UTF-8 message and/or `.txt` / `.pdf` file using AES-256-GCM with a Scrypt-derived key, then writes the binary payload into bit 0 of the RGB channels (3 bits per pixel). Alpha transparency and untouched trailing pixels stay intact.
 - **Reveal** — Extracts the `WLYR` container from an unedited carrier image, checks the 128-bit GCM authentication tag, and returns the original message or file. Wrong passwords, edited pixels, or lossy re-compression fail authentication cleanly.
-- **X-Ray** — Separates Red, Green, and Blue channels and bit planes 0 through 7 with a split comparison slider, zoom up to 400%, a live pixel inspector (hex, coordinates, 8-bit binary), channel bit-balance bars, Shannon entropy, and `WLYR` header detection.
+- **X-Ray** — Separates Red, Green, and Blue channels and bit planes 0 through 7 with a split comparison slider, zoom up to 400%, a live pixel inspector (channel values, coordinates, 8-bit binary), channel bit-balance bars, Shannon entropy, and `WLYR` header detection.
 - **Integrity** — Computes SHA-256 digests, verifies a file against an expected hash, or compares two images pixel-by-pixel (changed pixel count, max channel delta, PSNR, and LSB-only shift detection).
 
 ## Image format rules
@@ -104,7 +104,7 @@ whisperlayer/
 │   ├── security/          # AES-256-GCM, Scrypt, SHA-256
 │   ├── steganography/     # WLYR container, capacity, NumPy LSB encoder/decoder
 │   └── image_tools/       # Binary format validation, bit-planes, pixel comparison
-├── frontend/              # React + Vite + Tailwind CSS + Framer Motion (codec tests in frontend/test)
+├── frontend/              # React + Vite + Tailwind CSS (codec tests in frontend/test)
 ├── scripts/               # Local launchers for Ubuntu and Windows
 ├── tests/                 # pytest unit & API integration tests
 ├── DESIGN.md              # UI tokens, WCAG contrast ratios, and motion spec
@@ -113,7 +113,7 @@ whisperlayer/
 
 ## Credits & licenses
 
-Libraries: Flask (BSD-3-Clause), Pillow (HPND), NumPy (BSD-3-Clause), Python Cryptography (Apache-2.0 / BSD), React, Vite, Tailwind CSS, Framer Motion (MIT), Lucide (ISC).
+Libraries: Flask (BSD-3-Clause), Pillow (HPND), NumPy (BSD-3-Clause), Python Cryptography (Apache-2.0 / BSD), React, Vite, Tailwind CSS (MIT), Lucide (ISC), Sofia Sans and Sometype Mono (OFL-1.1).
 
 Steganography and forensic concepts studied from:
 - [Ge0rg3/StegOnline](https://github.com/Ge0rg3/StegOnline) (WTFPL) — bit-plane exploration

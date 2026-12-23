@@ -136,8 +136,8 @@ def decode_secret(image: Image.Image, password: str) -> DecodedSecret:
         )
     except DecryptionError as exc:
         raise DecodingError(
-            "Incorrect password or modified image data. AES-256-GCM authentication failed — "
-            "double-check your password and make sure the image has not been altered.",
+            "Incorrect password or modified image data. AES-256-GCM authentication failed. "
+            "Double-check your password and make sure the image has not been altered.",
             code="WRONG_PASSWORD_OR_TAMPERED",
         ) from exc
 

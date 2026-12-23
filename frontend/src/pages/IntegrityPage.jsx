@@ -1,38 +1,41 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Copy, Check, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import CopyButton from '../components/CopyButton';
 import DropZone from '../components/DropZone';
+import { Problem } from '../components/Message';
+import PageHeader from '../components/PageHeader';
 import { compareIntegrityImages, hashImage } from '../services/api';
 
-function HashRow({ label, text }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // ignore
-    }
-  };
-
+function Verdict({ match, yes, no, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-3.5">
-      <div className="min-w-0">
-        <div className="text-xs text-ash">{label}</div>
-        <code title={text} className="mt-1 block truncate font-mono text-xs text-paper select-all">
-          {text}
-        </code>
+    <div role="status" className={`px-4 py-6 sm:px-7 ${match ? 'bg-fixed text-paper-white' : 'bg-signal text-ink'}`}>
+      <p className="font-display text-5xl font-extrabold leading-none sm:text-6xl">{match ? yes : no}</p>
+      <p className="mt-2.5 max-w-[68ch]">{children}</p>
+    </div>
+  );
+}
+
+/** Groups of eight are easier to check by eye; groups that differ from the other hash are marked. */
+function Fingerprint({ label, text, against }) {
+  const groups = text.match(/.{1,8}/g);
+  const other = against?.match(/.{1,8}/g);
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-4">
+        <h3 className="font-sans text-base font-semibold leading-normal">{label}</h3>
+        <CopyButton text={text} />
       </div>
-      <button
-        type="button"
-        onClick={copy}
-        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded px-2 text-xs text-[#e8a838] hover:underline"
-      >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-        {copied ? 'Copied' : 'Copy'}
-      </button>
+      <code aria-label={text} className="data grid max-w-[44rem] grid-cols-[repeat(4,auto)] justify-start gap-x-3 gap-y-1 sm:gap-x-5 lg:grid-cols-[repeat(4,auto)]">
+        {groups.map((group, i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            className={other && other[i] !== group ? 'bg-signal px-0.5 text-ink' : 'px-0.5'}
+          >
+            {group}
+          </span>
+        ))}
+      </code>
     </div>
   );
 }
@@ -68,7 +71,7 @@ export default function IntegrityPage({ sharedArtifact }) {
   const verifyPair = async () => {
     setError('');
     setCompareResult(null);
-    if (!origFile || !compFile) return setError('Choose both images to compare.');
+    if (!origFile || !compFile) return setError('Choose both pictures to compare.');
     setBusy(true);
     try {
       const data = await compareIntegrityImages({
@@ -89,7 +92,7 @@ export default function IntegrityPage({ sharedArtifact }) {
     e.preventDefault();
     setError('');
     setSingleResult(null);
-    if (!singleFile) return setError('Choose an image to hash.');
+    if (!singleFile) return setError('Choose a picture first.');
     setBusy(true);
     try {
       const data = await hashImage({ image: singleFile, expectedHash });
@@ -102,221 +105,152 @@ export default function IntegrityPage({ sharedArtifact }) {
     }
   };
 
-  return (
-    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
-      <div className="border-b border-white/[0.09] pb-5 mb-6 sm:pb-6 sm:mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
-            Image integrity
-          </h1>
-          <p className="mt-1.5 text-sm text-ash">
-            Compare SHA-256 digests and detect single-bit modifications.
-          </p>
-        </div>
+  const pixels = compareResult?.pixel_comparison;
 
-        <div className="flex items-center gap-5 text-sm">
-          {[
-            ['compare', 'Compare two'],
-            ['single', 'Single hash'],
-          ].map(([id, label]) => {
-            const active = mode === id;
-            return (
+  return (
+    <section className="wrap pb-20">
+      <PageHeader
+        title="Integrity"
+        action={
+          <div className="switch" role="group" aria-label="Kind of check">
+            {[
+              ['compare', 'Compare two'],
+              ['single', 'Check one'],
+            ].map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                aria-pressed={active}
+                aria-pressed={mode === id}
                 disabled={busy}
                 onClick={() => {
                   setMode(id);
                   setError('');
                 }}
-                className={`relative pb-1.5 font-medium transition-colors ${
-                  active ? 'text-paper' : 'text-ash hover:text-paper'
-                }`}
               >
                 {label}
-                {active && (
-                  <motion.span
-                    layoutId="wlIntegrityTab"
-                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#e8a838]"
-                  />
-                )}
               </button>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+          </div>
+        }
+      >
+        A SHA-256 fingerprint changes completely when even one bit of a file does.
+      </PageHeader>
 
       {mode === 'compare' ? (
-        <div className="space-y-6 max-w-[960px]">
-          <div className="wl-surface p-5 sm:p-6 space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="min-w-0">
-                <span className="block text-sm font-medium text-paper mb-2">Original image</span>
-                <DropZone
-                  compact
-                  title="Choose original image"
-                  scanning={busy}
-                  selectedFile={origFile}
-                  previewUrl={origPreview}
-                  metadata={compareResult?.original}
-                  onFileSelect={(file) => {
-                    setOrigFile(file);
-                    setOrigPreview(URL.createObjectURL(file));
-                    setCompareResult(null);
-                    setError('');
-                  }}
-                  onClear={() => {
-                    setOrigFile(null);
-                    setOrigPreview(null);
-                    setCompareResult(null);
-                    setError('');
-                  }}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <span className="block text-sm font-medium text-paper mb-2">Comparison image</span>
-                <DropZone
-                  compact
-                  title="Choose comparison image"
-                  scanning={busy}
-                  selectedFile={compFile}
-                  previewUrl={compPreview}
-                  metadata={compareResult?.comparison}
-                  onFileSelect={(file) => {
-                    setCompFile(file);
-                    setCompPreview(URL.createObjectURL(file));
-                    setCompareResult(null);
-                    setError('');
-                  }}
-                  onClear={() => {
-                    setCompFile(null);
-                    setCompPreview(null);
-                    setCompareResult(null);
-                    setError('');
-                  }}
-                />
-              </div>
+        <div className="sheet">
+          <div className="grid gap-x-5 gap-y-6 p-3 sm:grid-cols-2 sm:p-5">
+            <div className="min-w-0">
+              <h2 className="mb-3 text-3xl">Original</h2>
+              <DropZone
+                compact
+                title="Choose the original"
+                scanning={busy}
+                selectedFile={origFile}
+                previewUrl={origPreview}
+                metadata={compareResult?.original}
+                onFileSelect={(file) => {
+                  setOrigFile(file);
+                  setOrigPreview(URL.createObjectURL(file));
+                  setCompareResult(null);
+                  setError('');
+                }}
+                onClear={() => {
+                  setOrigFile(null);
+                  setOrigPreview(null);
+                  setCompareResult(null);
+                  setError('');
+                }}
+              />
             </div>
+            <div className="min-w-0">
+              <h2 className="mb-3 text-3xl">Copy</h2>
+              <DropZone
+                compact
+                title="Choose the copy"
+                scanning={busy}
+                selectedFile={compFile}
+                previewUrl={compPreview}
+                metadata={compareResult?.comparison}
+                onFileSelect={(file) => {
+                  setCompFile(file);
+                  setCompPreview(URL.createObjectURL(file));
+                  setCompareResult(null);
+                  setError('');
+                }}
+                onClear={() => {
+                  setCompFile(null);
+                  setCompPreview(null);
+                  setCompareResult(null);
+                  setError('');
+                }}
+              />
+            </div>
+          </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div>
-                {sharedArtifact?.originalFile && sharedArtifact?.encodedFile && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleLoadPair}
-                    className="text-sm text-[#e8a838] hover:underline"
-                  >
-                    Use last original and encoded images
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                disabled={busy}
-                onClick={verifyPair}
-                className="wl-btn-primary w-full sm:w-auto sm:min-w-[180px]"
-              >
-                {busy ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Comparing…
-                  </>
-                ) : (
-                  'Verify integrity'
-                )}
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-3 pb-5 sm:px-5">
+            <button type="button" disabled={busy} onClick={verifyPair} className="btn btn-ink w-full sm:w-auto sm:min-w-[14rem]">
+              {busy && <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />}
+              {busy ? 'Comparing' : 'Compare pictures'}
+            </button>
+            {sharedArtifact?.originalFile && sharedArtifact?.encodedFile && (
+              <button type="button" disabled={busy} onClick={handleLoadPair} className="link min-h-11">
+                Use the pair you just sealed
               </button>
-            </div>
-
+            )}
             {error && (
-              <p role="alert" className="text-sm text-[#e05a52]">
-                {error}
-              </p>
+              <div className="w-full">
+                <Problem>{error}</Problem>
+              </div>
             )}
           </div>
 
-          <AnimatePresence>
-            {compareResult && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="wl-surface p-5 sm:p-6 space-y-5"
-              >
-                <div
-                  role="status"
-                  className={`rounded-lg border p-4 ${
-                    compareResult.exact_match
-                      ? 'border-[#4ac98b]/35 bg-[#4ac98b]/[0.07]'
-                      : 'border-[#e8a838]/40 bg-[#e8a838]/[0.07]'
-                  }`}
-                >
-                  <div
-                    className={`flex items-center gap-2 font-display text-2xl font-bold tracking-[-0.02em] ${
-                      compareResult.exact_match ? 'text-[#4ac98b]' : 'text-[#e8a838]'
-                    }`}
-                  >
-                    {compareResult.exact_match ? (
-                      <ShieldCheck className="h-6 w-6" />
-                    ) : (
-                      <AlertTriangle className="h-6 w-6" />
-                    )}
-                    {compareResult.status}
-                  </div>
-                  <p className="mt-1.5 text-sm text-paper/90 leading-relaxed">
-                    {compareResult.explanation}
-                  </p>
+          {compareResult && (
+            <div className="develop">
+              <Verdict match={compareResult.exact_match} yes="Identical" no="Not the same file">
+                {compareResult.explanation}
+              </Verdict>
+              <div className="grid gap-x-12 gap-y-6 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0 space-y-4">
+                  <Fingerprint label="Original" text={compareResult.original.sha256} />
+                  <Fingerprint
+                    label="Copy"
+                    text={compareResult.comparison.sha256}
+                    against={compareResult.original.sha256}
+                  />
                 </div>
-
-                <div className="divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
-                  <HashRow label="Original SHA-256" text={compareResult.original.sha256} />
-                  <HashRow label="Comparison SHA-256" text={compareResult.comparison.sha256} />
-                </div>
-
-                {compareResult.pixel_comparison?.same_dimensions && (
-                  <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-                    <div>
-                      <dt className="text-xs text-quiet">Changed pixels</dt>
-                      <dd className="mt-1 font-mono tabular-nums text-paper">
-                        {compareResult.pixel_comparison.changed_pixels.toLocaleString()}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-quiet">Max channel delta</dt>
-                      <dd className="mt-1 font-mono tabular-nums text-paper">
-                        ±{compareResult.pixel_comparison.max_channel_delta}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-quiet">PSNR</dt>
-                      <dd className="mt-1 font-mono tabular-nums text-paper">
-                        {compareResult.pixel_comparison.psnr_db
-                          ? `${compareResult.pixel_comparison.psnr_db} dB`
-                          : '∞ dB'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-quiet">LSB-only shift</dt>
-                      <dd className="mt-1 font-mono text-[#e8a838]">
-                        {compareResult.pixel_comparison.lsb_only_modification ? 'Yes (±1 bit)' : 'No'}
-                      </dd>
-                    </div>
+                {pixels?.same_dimensions && (
+                  <dl className="grid grid-cols-[auto_auto] content-start gap-x-8 gap-y-1.5 lg:min-w-[19rem]">
+                    <dt className="text-ink-soft">Pixels changed</dt>
+                    <dd className="text-right font-semibold tabular-nums">
+                      {pixels.changed_pixels.toLocaleString()} of {pixels.total_pixels.toLocaleString()}
+                    </dd>
+                    <dt className="text-ink-soft">Largest change</dt>
+                    <dd className="text-right font-semibold tabular-nums">
+                      {pixels.max_channel_delta} of 255
+                    </dd>
+                    <dt className="text-ink-soft">Likeness (PSNR)</dt>
+                    <dd className="text-right font-semibold tabular-nums">
+                      {pixels.psnr_db ? `${pixels.psnr_db} dB` : 'Perfect'}
+                    </dd>
+                    <dt className="text-ink-soft">Only lowest bits differ</dt>
+                    <dd className="text-right font-semibold">
+                      {pixels.lsb_only_modification ? 'Yes' : 'No'}
+                    </dd>
                   </dl>
                 )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
-        <div className="space-y-6 max-w-[680px]">
-          <form onSubmit={verifySingle} className="wl-surface p-5 sm:p-6 space-y-4">
+        <div className="sheet">
+          <form
+            onSubmit={verifySingle}
+            className="grid gap-x-5 gap-y-6 p-3 sm:p-5 lg:grid-cols-2"
+          >
             <DropZone
               compact
-              title="Choose an image to hash"
+              title="Choose a picture"
               scanning={busy}
               selectedFile={singleFile}
               previewUrl={singlePreview}
@@ -334,78 +268,48 @@ export default function IntegrityPage({ sharedArtifact }) {
                 setError('');
               }}
             />
-
-            <input
-              type="text"
-              value={expectedHash}
-              onChange={(e) => {
-                setExpectedHash(e.target.value);
-                setSingleResult(null);
-                setError('');
-              }}
-              aria-label="Expected SHA-256 hash (optional)"
-              placeholder="Optional: expected SHA-256 hash to verify"
-              className="wl-input font-mono text-xs"
-            />
-
-            {error && (
-              <p role="alert" className="text-sm text-[#e05a52]">
-                {error}
-              </p>
-            )}
-
-            <button type="submit" disabled={busy} className="wl-btn-primary w-full sm:w-auto">
-              {busy ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Hashing…
-                </>
-              ) : (
-                'Generate SHA-256'
-              )}
-            </button>
+            <div className="flex flex-col gap-5">
+              <div>
+                <label htmlFor="expected-hash" className="field-label">
+                  Fingerprint you were given (optional)
+                </label>
+                <textarea
+                  id="expected-hash"
+                  rows={2}
+                  spellCheck={false}
+                  value={expectedHash}
+                  onChange={(e) => {
+                    setExpectedHash(e.target.value.replace(/\s+/g, ''));
+                    setSingleResult(null);
+                    setError('');
+                  }}
+                  className="field data resize-none break-all"
+                />
+              </div>
+              <Problem>{error}</Problem>
+              <button type="submit" disabled={busy} className="btn btn-ink mt-auto w-full">
+                {busy && <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />}
+                {busy ? 'Reading' : 'Get fingerprint'}
+              </button>
+            </div>
           </form>
 
-          <AnimatePresence>
-            {singleResult && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="wl-surface p-5 sm:p-6 space-y-4"
-              >
-                <div className="divide-y divide-white/[0.08]">
-                  <HashRow label="SHA-256 digest" text={singleResult.metadata.sha256} />
-                </div>
-
-                {singleResult.verification && (
-                  <div
-                    role="status"
-                    className={`rounded-lg border p-4 ${
-                      singleResult.verification.exact_match
-                        ? 'border-[#4ac98b]/35 bg-[#4ac98b]/[0.07]'
-                        : 'border-[#e8a838]/40 bg-[#e8a838]/[0.07]'
-                    }`}
-                  >
-                    <div
-                      className={`flex items-center gap-2 font-display text-lg font-bold ${
-                        singleResult.verification.exact_match ? 'text-[#4ac98b]' : 'text-[#e8a838]'
-                      }`}
-                    >
-                      {singleResult.verification.exact_match ? (
-                        <ShieldCheck className="h-5 w-5" />
-                      ) : (
-                        <AlertTriangle className="h-5 w-5" />
-                      )}
-                      {singleResult.verification.status}
-                    </div>
-                    <p className="mt-1 text-xs text-paper/90 leading-relaxed">
-                      {singleResult.verification.explanation}
-                    </p>
-                  </div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {singleResult && (
+            <div className="develop">
+              {singleResult.verification && (
+                <Verdict match={singleResult.verification.exact_match} yes="It matches" no="It does not match">
+                  {singleResult.verification.explanation}
+                </Verdict>
+              )}
+              <div className="p-4 sm:p-7">
+                <Fingerprint
+                  label="SHA-256"
+                  text={singleResult.metadata.sha256}
+                  against={singleResult.verification?.expected_hash}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

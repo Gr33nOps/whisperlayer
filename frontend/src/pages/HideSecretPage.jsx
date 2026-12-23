@@ -1,28 +1,22 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Eye,
-  EyeOff,
-  Paperclip,
-  X,
-  Download,
-  Copy,
-  Check,
-  AlertTriangle,
-  Loader2,
-} from 'lucide-react';
+import { Download, Loader2, Paperclip, X } from 'lucide-react';
+import CopyButton from '../components/CopyButton';
 import DropZone from '../components/DropZone';
-import StegoCompareSlider from '../components/StegoCompareSlider';
+import { Notice, Problem } from '../components/Message';
+import PageHeader from '../components/PageHeader';
+import PasswordField from '../components/PasswordField';
+import SplitStage from '../components/SplitStage';
 import {
   base64ToFile,
   downloadBase64File,
+  downloadBlob,
   evaluatePasswordStrength,
   formatBytes,
   hideSecret,
   inspectImage,
 } from '../services/api';
 
-export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedArtifact }) {
+export default function HideSecretPage({ engineMode, sharedArtifact, onShareEncodedArtifact }) {
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [metadata, setMetadata] = useState(null);
@@ -36,13 +30,10 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
-  const [copiedHash, setCopiedHash] = useState(false);
 
   const strength = evaluatePasswordStrength(password);
 
@@ -106,7 +97,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
     e.preventDefault();
     setError('');
 
-    if (!imageFile || !metadata) return setError('Choose a cover image.');
+    if (!imageFile || !metadata) return setError('Choose a picture first.');
     if (!message && !secretFile) return setError('Enter a message or attach a TXT or PDF file.');
     if (password.length < 4) return setError('Use at least 4 characters for your password.');
     if (password !== confirmPassword) return setError('Passwords do not match.');
@@ -138,7 +129,7 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
       }
       setPassword('');
       setConfirmPassword('');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -146,14 +137,14 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
     }
   };
 
-  const handleCopyHash = async () => {
-    if (!result?.encoded_metadata?.sha256) return;
+  const loadSamplePicture = async () => {
     try {
-      await navigator.clipboard.writeText(result.encoded_metadata.sha256);
-      setCopiedHash(true);
-      setTimeout(() => setCopiedHash(false), 2000);
+      const res = await fetch('/sample-dusk.jpg');
+      if (!res.ok) throw new Error('Sample unavailable');
+      const blob = await res.blob();
+      handleImageSelect(new File([blob], 'sample-dusk.jpg', { type: 'image/jpeg' }));
     } catch {
-      // ignore
+      setError('The sample picture did not load. Choose one of your own instead.');
     }
   };
 
@@ -171,382 +162,297 @@ export default function HideSecretPage({ onNavigate, engineMode, onShareEncodedA
     setResult(null);
   };
 
-  return (
-    <section className="mx-auto w-full max-w-[1220px] px-4 pt-7 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
-      <AnimatePresence mode="wait">
-        {result ? (
-          <motion.div
-            key="result"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.28, ease: [0.19, 1, 0.22, 1] }}
-            className="space-y-6"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.09] pb-6">
-              <div>
-                <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
-                  Secret sealed.
-                </h1>
-                <p className="mt-1.5 text-sm text-ash">
-                  Keep <span className="font-mono text-paper">{result.encoded_filename}</span>{' '}
-                  uncompressed so its hidden pixels survive transfer.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:flex-wrap">
-                <button
-                  type="button"
-                  className="wl-btn-primary col-span-2 sm:col-span-1"
-                  onClick={() =>
-                    downloadBase64File(
-                      result.encoded_image_base64,
-                      result.encoded_filename,
-                      result.encoded_mime_type
-                    )
-                  }
-                >
-                  <Download className="h-4 w-4" />
-                  Download image
-                </button>
-                <button
-                  type="button"
-                  className="wl-btn-secondary"
-                  onClick={() => onNavigate('xray')}
-                >
-                  Open in X-Ray
-                </button>
-                <button
-                  type="button"
-                  className="wl-btn-secondary"
-                  onClick={() => onNavigate('integrity')}
-                >
-                  Check integrity
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="col-span-2 sm:col-span-1 min-h-10 px-2 text-sm text-ash hover:text-paper transition-colors"
-                >
-                  Hide another
-                </button>
-              </div>
+  if (result) {
+    const facts = [
+      ['Size', `${result.encoded_metadata.width} × ${result.encoded_metadata.height}`],
+      ['File before', formatBytes(result.original_metadata.file_size)],
+      ['File after', formatBytes(result.encoded_metadata.file_size)],
+      ['Hidden inside', formatBytes(result.embedding_stats.encrypted_packet_bytes)],
+      ['Room used', `${result.embedding_stats.utilization_percent}%`],
+    ];
+    return (
+      <section className="wrap pb-20">
+        <PageHeader
+          title="Secret sealed"
+          action={
+            <button type="button" onClick={handleReset} className="link min-h-11">
+              Hide another
+            </button>
+          }
+        >
+          Download the picture and send it as a file, never as a compressed photo.
+        </PageHeader>
+
+        <div className="sheet grid lg:grid-cols-[minmax(0,8fr)_minmax(19rem,4fr)]">
+          <div className="p-3 sm:p-5">
+            <SplitStage
+              className="develop w-full"
+              style={{
+                aspectRatio: `${result.encoded_metadata.width} / ${result.encoded_metadata.height}`,
+                maxHeight: '72vh',
+              }}
+              leftLabel="Before"
+              rightLabel="With the secret"
+              ariaLabel="Compare the picture before and after"
+              left={
+                <img src={result.original_preview_url} alt="Before" className="size-full object-contain" />
+              }
+              right={
+                <img
+                  src={result.encoded_preview_url}
+                  alt="With the secret"
+                  className="size-full object-contain"
+                />
+              }
+            />
+          </div>
+
+          <div className="flex flex-col gap-6 px-3 pb-6 sm:px-5 lg:py-5 lg:pl-3 lg:pr-7">
+            <div className="grid gap-3">
+              <button
+                type="button"
+                className="btn btn-ink w-full"
+                onClick={() =>
+                  downloadBase64File(
+                    result.encoded_image_base64,
+                    result.encoded_filename,
+                    result.encoded_mime_type
+                  )
+                }
+              >
+                <Download aria-hidden="true" className="h-5 w-5" />
+                Download picture
+              </button>
+              <p className="data break-all text-ink-soft">{result.encoded_filename}</p>
             </div>
 
             {result.conversion_warning && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#e8a838]/35 bg-[#e8a838]/[0.08] px-4 py-3 text-sm text-[#f3c163]">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#e8a838]" />
-                <span>{result.conversion_warning}</span>
-              </div>
+              <p className="text-base text-ink-soft">{result.conversion_warning}</p>
             )}
 
-            <div className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start">
-              <div className="md:col-span-7 lg:col-span-8">
-                <StegoCompareSlider
-                  leftImage={result.original_preview_url}
-                  rightImage={result.encoded_preview_url}
-                  leftLabel="Original"
-                  rightLabel={`Stego ${result.encoded_metadata.format}`}
-                />
-              </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+              {facts.map(([label, value]) => (
+                <React.Fragment key={label}>
+                  <dt className="text-ink-soft">{label}</dt>
+                  <dd className="text-right font-semibold tabular-nums">{value}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
 
-              <div className="md:col-span-5 lg:col-span-4 divide-y divide-white/[0.09] border-t border-b border-white/[0.09]">
-                {[
-                  ['Dimensions', `${result.encoded_metadata.width} × ${result.encoded_metadata.height}`],
-                  ['Original size', formatBytes(result.original_metadata.file_size)],
-                  ['Encoded size', formatBytes(result.encoded_metadata.file_size)],
-                  ['Encrypted payload', formatBytes(result.embedding_stats.encrypted_packet_bytes)],
-                  ['Capacity used', `${result.embedding_stats.utilization_percent}%`],
-                ].map(([label, val]) => (
-                  <div key={label} className="flex items-baseline justify-between py-3 text-sm">
-                    <span className="text-ash">{label}</span>
-                    <span className="font-mono tabular-nums text-paper">{val}</span>
-                  </div>
-                ))}
-
-                <div className="py-3.5">
-                  <div className="flex items-center justify-between text-xs text-ash mb-1.5">
-                    <span>SHA-256 fingerprint</span>
-                    <button
-                      type="button"
-                      onClick={handleCopyHash}
-                      className="inline-flex items-center gap-1 text-[#e8a838] hover:underline"
-                    >
-                      {copiedHash ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedHash ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                  <code className="block break-all font-mono text-xs text-paper select-all">
-                    {result.encoded_metadata.sha256}
-                  </code>
-                </div>
+            <div>
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="font-sans text-base font-semibold leading-normal">SHA-256 fingerprint</h2>
+                <CopyButton text={result.encoded_metadata.sha256} />
               </div>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="form"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.24, ease: [0.19, 1, 0.22, 1] }}
-          >
-            <div className="border-b border-white/[0.09] pb-6 mb-8">
-              <h1 className="font-display text-3xl font-bold tracking-[-0.035em] text-paper sm:text-4xl">
-                Hide a secret
-              </h1>
-              <p className="mt-1.5 text-sm text-ash">
-                Upload a carrier image, enter your message or file, and lock it with a password.
-              </p>
+              <code className="data block select-all break-all">{result.encoded_metadata.sha256}</code>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="grid gap-6 md:grid-cols-12 md:gap-7 lg:gap-8 items-start"
+            <div className="mt-auto flex flex-wrap gap-x-6">
+              <a href="#xray" className="link inline-flex min-h-11 items-center">
+                Look at it in X-Ray
+              </a>
+              <a href="#integrity" className="link inline-flex min-h-11 items-center">
+                Compare the copies
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const formats = engineMode === 'python' ? ['PNG', 'BMP', 'TIFF'] : ['PNG', 'BMP'];
+  const strengthColor =
+    strength.score >= 3 ? 'bg-fixed' : strength.score === 2 ? 'bg-[#a86a00]' : 'bg-stop';
+
+  return (
+    <section className="wrap pb-20">
+      <PageHeader
+        title="Hide a secret"
+        action={
+          sharedArtifact?.encodedFile && (
+            <button
+              type="button"
+              onClick={() =>
+                downloadBlob(sharedArtifact.encodedFile, sharedArtifact.encodedFile.name)
+              }
+              className="link min-h-11"
             >
-              {/* LEFT BENCH: Cover image, capacity meter, carrier format */}
-              <div className="md:col-span-5 wl-surface p-4 sm:p-6 space-y-4">
-                <div>
-                  <span className="block text-sm font-medium text-paper mb-2">Cover image</span>
-                  <DropZone
-                    title="Choose a cover image"
-                    selectedFile={imageFile}
-                    previewUrl={previewUrl}
-                    metadata={metadata}
-                    loading={inspecting}
-                    scanning={submitting}
-                    onFileSelect={handleImageSelect}
-                    onClear={() => {
-                      setImageFile(null);
-                      setPreviewUrl(null);
-                      setMetadata(null);
-                      setConversionWarning(null);
-                      setError('');
-                    }}
+              Download your last sealed picture
+            </button>
+          )
+        }
+      >
+        Pick a picture, write what goes inside it, and choose the password that opens it.
+      </PageHeader>
+
+      <form onSubmit={handleSubmit} className="sheet grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="space-y-5 p-3 sm:p-5">
+          <DropZone
+            selectedFile={imageFile}
+            previewUrl={previewUrl}
+            metadata={metadata}
+            loading={inspecting}
+            scanning={submitting}
+            onFileSelect={handleImageSelect}
+            onClear={() => {
+              setImageFile(null);
+              setPreviewUrl(null);
+              setMetadata(null);
+              setConversionWarning(null);
+              setError('');
+            }}
+          />
+
+          {!imageFile && !inspecting && (
+            <button type="button" onClick={loadSamplePicture} className="link min-h-11">
+              Use the sample picture of London
+            </button>
+          )}
+
+          <Notice>{conversionWarning}</Notice>
+
+          {metadata && (
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-[1fr_auto] sm:items-end">
+              <div>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span className="font-semibold">Room in this picture</span>
+                  <span className={`tabular-nums ${overCapacity ? 'font-bold text-stop' : 'text-ink-soft'}`}>
+                    {formatBytes(estimatedBytes)} of {formatBytes(metadata.usable_payload_bytes)}
+                  </span>
+                </div>
+                <div className="h-3 bg-paper-edge">
+                  <div
+                    className={`h-full ${overCapacity ? 'bg-stop' : 'bg-ink'}`}
+                    style={{ width: `${Math.max(estimatedBytes > 0 ? 1 : 0, capacityPct)}%` }}
                   />
-                  {!imageFile && !inspecting && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          const res = await fetch('/sample-dusk.jpg');
-                          if (!res.ok) throw new Error('Sample unavailable');
-                          const blob = await res.blob();
-                          handleImageSelect(new File([blob], 'sample-dusk.jpg', { type: 'image/jpeg' }));
-                        } catch {
-                          setError('Could not load sample photo.');
-                        }
-                      }}
-                      className="mt-2 text-xs text-ash hover:text-[#e8a838] transition-colors"
-                    >
-                      Try with sample photo (London dusk)
-                    </button>
-                  )}
                 </div>
-
-                {conversionWarning && (
-                  <div className="flex items-start gap-2.5 rounded-lg border border-[#e8a838]/35 bg-[#e8a838]/[0.08] px-3.5 py-2.5 text-xs text-[#f3c163] leading-relaxed">
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#e8a838]" />
-                    <span>{conversionWarning}</span>
-                  </div>
-                )}
-
-                {metadata && (
-                  <div className="divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
-                    <div className="py-3.5 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-ash">Capacity</span>
-                        <span
-                          className={`font-mono tabular-nums ${
-                            overCapacity ? 'text-[#e05a52]' : 'text-paper'
-                          }`}
-                        >
-                          {formatBytes(estimatedBytes)} / {formatBytes(metadata.usable_payload_bytes)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
-                        <div
-                          className={`h-full transition-all duration-300 ${
-                            overCapacity ? 'bg-[#e05a52]' : 'bg-[#e8a838]'
-                          }`}
-                          style={{
-                            width: `${Math.max(estimatedBytes > 0 ? 2 : 0, capacityPct)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between py-3.5">
-                      <span className="text-xs text-ash">Output carrier</span>
-                      <div className="inline-flex gap-1.5">
-                        {(engineMode === 'python' ? ['PNG', 'BMP', 'TIFF'] : ['PNG', 'BMP']).map((fmt) => (
-                          <button
-                            key={fmt}
-                            type="button"
-                            aria-pressed={outputFormat === fmt}
-                            onClick={() => setOutputFormat(fmt)}
-                            className={`min-h-9 rounded px-3 font-mono text-xs transition-colors ${
-                              outputFormat === fmt
-                                ? 'bg-[#f2f0eb] text-[#090a0c] font-semibold'
-                                : 'border border-white/[0.12] text-ash hover:text-paper'
-                            }`}
-                          >
-                            {fmt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* RIGHT BENCH: Secret payload, password, submit */}
-              <div className="md:col-span-7 wl-surface p-4 sm:p-6 space-y-5">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="secret-message" className="text-sm font-medium text-paper">
-                      Secret message
-                    </label>
-                    {message.length > 0 && (
-                      <span className="font-mono text-xs tabular-nums text-ash">
-                        {message.length.toLocaleString()} chars
-                      </span>
-                    )}
-                  </div>
-                  <textarea
-                    id="secret-message"
-                    rows={5}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Write what only the recipient should read…"
-                    className="wl-input min-h-[124px] resize-y"
-                  />
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                    <input
-                      ref={secretFileInputRef}
-                      type="file"
-                      accept=".txt,.pdf,text/plain,application/pdf"
-                      className="hidden"
-                      onChange={handleSecretFileChange}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => secretFileInputRef.current?.click()}
-                      className="wl-btn-secondary !min-h-9 !px-3 !text-xs"
-                    >
-                      <Paperclip className="h-3.5 w-3.5 text-[#e8a838]" />
-                      Attach TXT or PDF
-                    </button>
-
-                    {secretFile && (
-                      <button
-                        type="button"
-                        onClick={() => setSecretFile(null)}
-                        className="inline-flex min-h-9 items-center gap-2 rounded border border-[#e8a838]/40 bg-[#e8a838]/10 px-3 text-xs text-paper hover:border-[#e05a52]/60"
-                        aria-label={`Remove ${secretFile.name}`}
-                      >
-                        <span className="max-w-48 truncate">{secretFile.name}</span>
-                        <span className="font-mono text-ash">{formatBytes(secretFile.size)}</span>
-                        <X className="h-3.5 w-3.5 text-ash" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="border-t border-white/[0.08] pt-5">
-                  <span className="block text-sm font-medium text-paper mb-2">Encryption password</span>
-                  <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-                    <div className="relative">
-                      <input
-                        aria-label="Password"
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Password"
-                        className="wl-input pr-12"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded text-ash hover:text-paper transition-colors"
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-
-                    <div className="relative">
-                      <input
-                        aria-label="Confirm password"
-                        type={showConfirm ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Confirm password"
-                        className="wl-input pr-12"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirm((v) => !v)}
-                        aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded text-ash hover:text-paper transition-colors"
-                      >
-                        {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center gap-3">
-                    <div aria-hidden="true" className="flex w-28 gap-1">
-                      {[1, 2, 3, 4].map((i) => (
-                        <span
-                          key={i}
-                          className={`h-1 flex-1 rounded-full transition-colors ${
-                            i <= strength.score
-                              ? strength.score >= 3
-                                ? 'bg-[#4ac98b]'
-                                : strength.score === 2
-                                  ? 'bg-[#e8a838]'
-                                  : 'bg-[#e05a52]'
-                              : 'bg-white/10'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <span className="text-xs text-ash">
-                      {password ? strength.label : 'Never stored · AES-256-GCM'}
-                    </span>
-                  </div>
-                </div>
-
-                {error && (
-                  <p role="alert" className="text-sm text-[#e05a52]">
-                    {error}
+                {overCapacity && (
+                  <p className="mt-2 text-stop">
+                    This may not fit. Compression could still save it, or choose a larger picture.
                   </p>
                 )}
-
-                <div className="flex items-center justify-end pt-1">
-                  <button
-                    type="submit"
-                    disabled={submitting || inspecting}
-                    className="wl-btn-primary w-full sm:w-auto sm:min-w-[190px]"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Sealing secret…
-                      </>
-                    ) : (
-                      'Hide my secret'
-                    )}
-                  </button>
+              </div>
+              <div>
+                <span id="format-label" className="field-label">
+                  Save as
+                </span>
+                <div className="switch" role="group" aria-labelledby="format-label">
+                  {formats.map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      aria-pressed={outputFormat === fmt}
+                      onClick={() => setOutputFormat(fmt)}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-6 px-3 pb-6 pt-2 sm:px-5 lg:py-5 lg:pl-3 lg:pr-7">
+          <div>
+            <div className="flex items-baseline justify-between gap-4">
+              <label htmlFor="secret-message" className="field-label">
+                Message
+              </label>
+              {message.length > 0 && (
+                <span className="tabular-nums text-ink-soft">
+                  {message.length.toLocaleString()} characters
+                </span>
+              )}
+            </div>
+            <textarea
+              id="secret-message"
+              rows={6}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="field min-h-[10rem] resize-y"
+            />
+
+            <input
+              ref={secretFileInputRef}
+              type="file"
+              accept=".txt,.pdf,text/plain,application/pdf"
+              className="hidden"
+              onChange={handleSecretFileChange}
+            />
+            <div className="mt-2">
+              {secretFile ? (
+                <div className="flex items-center gap-3 border-2 border-ink/50 bg-paper-white py-1 pl-3.5 pr-1">
+                  <Paperclip aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate font-semibold">{secretFile.name}</span>
+                  <span className="shrink-0 text-ink-soft">{formatBytes(secretFile.size)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSecretFile(null)}
+                    aria-label={`Remove ${secretFile.name}`}
+                    className="grid size-10 shrink-0 place-items-center hover:text-stop"
+                  >
+                    <X aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => secretFileInputRef.current?.click()}
+                  className="link inline-flex min-h-11 items-center gap-2"
+                >
+                  <Paperclip aria-hidden="true" className="h-4 w-4" />
+                  Attach a TXT or PDF, up to 5 MB
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <PasswordField
+                id="new-password"
+                label="Password"
+                autoComplete="new-password"
+                value={password}
+                onChange={setPassword}
+              />
+              <PasswordField
+                id="confirm-password"
+                label="Password again"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+              />
+            </div>
+            <div className="mt-3 flex min-h-6 items-center gap-3 text-ink-soft">
+              {password ? (
+                <>
+                  <span aria-hidden="true" className="flex w-32 gap-1">
+                    {[1, 2, 3, 4].map((i) => (
+                      <span
+                        key={i}
+                        className={`h-2 flex-1 ${i <= strength.score ? strengthColor : 'bg-paper-edge'}`}
+                      />
+                    ))}
+                  </span>
+                  {strength.label}
+                </>
+              ) : (
+                'It is never stored. If you lose it, the secret is lost too.'
+              )}
+            </div>
+          </div>
+
+          <Problem>{error}</Problem>
+
+          <button type="submit" disabled={submitting || inspecting} className="btn btn-ink mt-auto w-full">
+            {submitting && <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />}
+            {submitting ? 'Sealing' : 'Hide my secret'}
+          </button>
+        </div>
+      </form>
     </section>
   );
 }

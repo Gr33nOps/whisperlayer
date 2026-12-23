@@ -199,8 +199,7 @@ export function base64ToFile(base64, filename, mimeType = 'image/png') {
   return new File([blob], filename, { type: mimeType });
 }
 
-export function downloadBase64File(base64, filename, mimeType = 'application/octet-stream') {
-  const blob = base64ToBlob(base64, mimeType);
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -211,9 +210,13 @@ export function downloadBase64File(base64, filename, mimeType = 'application/oct
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function downloadBase64File(base64, filename, mimeType = 'application/octet-stream') {
+  downloadBlob(base64ToBlob(base64, mimeType), filename);
+}
+
 export function evaluatePasswordStrength(password) {
   if (!password) {
-    return { score: 0, label: 'Enter a password', color: 'bg-slate-700', textColor: 'text-slate-400', checks: {} };
+    return { score: 0, label: '' };
   }
   const checks = {
     length8: password.length >= 8,
@@ -233,13 +236,13 @@ export function evaluatePasswordStrength(password) {
   if (checks.symbol) points += 1;
 
   if (points <= 2) {
-    return { score: 1, label: 'Weak', color: 'bg-rose-500', textColor: 'text-rose-400', checks };
+    return { score: 1, label: 'Weak' };
   }
   if (points <= 3) {
-    return { score: 2, label: 'Fair', color: 'bg-amber-400', textColor: 'text-amber-300', checks };
+    return { score: 2, label: 'Fair' };
   }
   if (points <= 4) {
-    return { score: 3, label: 'Strong', color: 'bg-blue-400', textColor: 'text-blue-300', checks };
+    return { score: 3, label: 'Strong' };
   }
-  return { score: 4, label: 'Very Strong', color: 'bg-emerald-400', textColor: 'text-emerald-300', checks };
+  return { score: 4, label: 'Very strong' };
 }

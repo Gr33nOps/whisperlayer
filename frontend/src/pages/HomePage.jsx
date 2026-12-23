@@ -1,123 +1,57 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import OpticalHeroStage from '../components/OpticalHeroStage';
+import FilmStrip from '../components/FilmStrip';
+import PrintUnderLens from '../components/PrintUnderLens';
 
-const WORKBENCH_ROWS = [
-  {
-    name: 'Hide a secret',
-    detail: 'Encrypt messages or TXT/PDF files with AES-256-GCM and embed them into RGB bit 0.',
-    meta: 'PNG · BMP · TIFF',
-    page: 'hide',
-  },
-  {
-    name: 'Reveal a secret',
-    detail: 'Verify the 128-bit authentication tag and extract the original message or file.',
-    meta: 'Scrypt · AES-256-GCM',
-    page: 'reveal',
-  },
-  {
-    name: 'Image X-Ray',
-    detail: 'Isolate RGB channels and bit planes 0 through 7 with live coordinate and binary inspection.',
-    meta: '8 planes · 400% zoom',
-    page: 'xray',
-  },
-  {
-    name: 'Image integrity',
-    detail: 'Compare SHA-256 digests and measure pixel deltas down to a single least-significant bit.',
-    meta: 'SHA-256 · PSNR',
-    page: 'integrity',
-  },
-];
-
-export default function HomePage({ onNavigate, engineMode }) {
-  const carriersText = engineMode === 'python' ? 'PNG, BMP, TIFF' : 'PNG, BMP';
-  const rows = WORKBENCH_ROWS.map((row) =>
-    row.page === 'hide' ? { ...row, meta: engineMode === 'python' ? 'PNG · BMP · TIFF' : 'PNG · BMP' } : row
-  );
-
+export default function HomePage() {
   return (
-    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-      {/* ASYMMETRIC SPLIT HERO — Balanced single-column on phone/portrait tablet, 5/7 split on lg+ */}
-      <section className="grid items-center gap-8 pt-8 pb-12 sm:gap-10 sm:py-14 lg:grid-cols-12 lg:gap-10 lg:py-20">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.19, 1, 0.22, 1] }}
-          className="max-w-[600px] lg:max-w-none lg:col-span-6"
-        >
-          <h1 className="font-display text-[clamp(2rem,9vw,3.75rem)] lg:text-[clamp(2.5rem,4.4vw,4rem)] font-bold leading-[1.1] tracking-[-0.035em] text-paper pb-[0.12em] [text-wrap:nowrap]">
-            <span className="block">Hide secrets.</span>
-            <span className="block text-ash">Reveal nothing.</span>
+    <>
+      {/* The print runs off the right edge of the page, like a sheet too big for the bench */}
+      <section className="grid items-center gap-x-10 gap-y-8 pb-14 pt-6 lg:grid-cols-[minmax(20rem,5fr)_9fr] lg:pb-20 lg:pt-8 lg:pl-[max(3rem,calc((100%-1320px)/2+3rem))]">
+        <div className="px-4 sm:px-8 lg:px-0">
+          <h1
+            tabIndex={-1}
+            className="text-[clamp(4.25rem,21vw,7.5rem)] leading-[0.82] lg:text-[clamp(6rem,10.4vw,10.5rem)]"
+          >
+            Hide secrets. Reveal nothing.
           </h1>
-
-          <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-ash sm:mt-5">
-            Encrypt messages and small files with AES-256-GCM, then write the ciphertext into the
-            least significant bit of lossless image pixels.
+          <p className="mt-6 max-w-[36ch] text-xl leading-snug text-blush">
+            Put an encrypted message inside an ordinary picture. Nobody can see it is there, and only
+            your password opens it.
           </p>
-
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
-            <button type="button" className="wl-btn-primary w-full sm:w-auto" onClick={() => onNavigate('hide')}>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a href="#hide" className="btn btn-signal">
               Hide a secret
-            </button>
-            <button type="button" className="wl-btn-secondary w-full sm:w-auto" onClick={() => onNavigate('reveal')}>
+            </a>
+            <a href="#reveal" className="btn btn-line">
               Reveal a secret
-            </button>
-          </div>
-
-          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[0.09] pt-5 sm:mt-10 sm:pt-6 text-xs">
-            <div>
-              <dt className="text-quiet">Cipher</dt>
-              <dd className="mt-1 font-mono text-paper">AES-256-GCM + Scrypt</dd>
-            </div>
-            <div>
-              <dt className="text-quiet">Carriers</dt>
-              <dd className="mt-1 font-mono text-paper">{carriersText}</dd>
-            </div>
-          </dl>
-        </motion.div>
-
-        <div className="w-full max-w-[680px] lg:max-w-none lg:col-span-6">
-          <OpticalHeroStage />
-        </div>
-      </section>
-
-      {/* ARCHITECTURAL WORKBENCH LEDGER */}
-      <section className="border-t border-white/[0.09] py-10 sm:py-14 lg:py-16">
-        <div className="grid gap-6 md:grid-cols-12 md:gap-8">
-          <div className="md:col-span-4">
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-paper">
-              {engineMode === 'python' ? 'Four tools, one pixel pipeline.' : 'Four tools, zero server uploads.'}
-            </h2>
-            <p className="mt-2.5 max-w-[34ch] text-sm leading-relaxed text-ash">
-              JPEG, WebP, and GIF uploads convert automatically to lossless PNG before embedding so
-              compression never wipes hidden bits.
-            </p>
-          </div>
-
-          <div className="divide-y divide-white/[0.09] border-t border-b border-white/[0.09] md:col-span-8">
-            {rows.map((row) => (
-              <button
-                key={row.name}
-                type="button"
-                onClick={() => onNavigate(row.page)}
-                className="group block w-full py-4 sm:py-5 text-left transition-colors hover:bg-white/[0.02]"
-              >
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                  <div className="min-w-0 transition-transform duration-200 ease-out group-hover:translate-x-1">
-                    <span className="font-display text-base sm:text-lg font-medium text-paper group-hover:text-[#e8a838] transition-colors">
-                      {row.name}
-                    </span>
-                    <p className="mt-1 text-sm text-ash leading-relaxed">{row.detail}</p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs text-quiet group-hover:text-paper transition-colors">
-                    {row.meta}
-                  </span>
-                </div>
-              </button>
-            ))}
+            </a>
           </div>
         </div>
+        <PrintUnderLens />
       </section>
-    </div>
+
+      <FilmStrip />
+
+      <section className="wrap grid gap-x-16 gap-y-6 py-16 lg:grid-cols-[5fr_7fr] lg:py-24">
+        <h2 className="text-6xl sm:text-7xl">Send it as a file, not as a photo.</h2>
+        <div className="max-w-[60ch] space-y-4 text-lg text-blush lg:pt-2">
+          <p>
+            Many chat apps and social sites compress the pictures you post. You will not notice, but
+            the secret will be gone. Attach the image as a document or a file so every pixel arrives
+            as it left.
+          </p>
+          <p>
+            In the demonstration above, your words are written as plain letters so you can read them.
+            The real tool encrypts first with AES-256-GCM, so what it leaves in the picture is noise
+            to anyone without the password.
+          </p>
+          <p>
+            <a href="#about" className="link text-paper">
+              See how it works
+            </a>
+          </p>
+        </div>
+      </section>
+    </>
   );
 }

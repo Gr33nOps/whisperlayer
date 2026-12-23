@@ -1,43 +1,42 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Upload, Loader2, X, Image as ImageIcon } from 'lucide-react';
+import { ImageUp, Loader2 } from 'lucide-react';
 import { useTiffSupport } from '../engineContext';
 import { formatBytes } from '../services/api';
 
+/** A black mount. Empty it asks for a picture; loaded it shows the print. */
 export default function DropZone({
   onFileSelect,
   selectedFile,
   previewUrl,
   metadata,
   onClear,
-  title = 'Choose an image',
   losslessOnly = false,
+  title = 'Choose a picture',
   compact = false,
   loading = false,
   scanning = false,
 }) {
   const inputRef = useRef(null);
   const tiff = useTiffSupport();
-  const accept = `image/png,image/bmp,image/jpeg,image/webp,image/gif,.png,.bmp,.jpg,.jpeg,.webp,.gif${
-    tiff ? ',image/tiff,.tif,.tiff' : ''
-  }`;
-  const subtitle = losslessOnly
-    ? `Lossless ${tiff ? 'PNG, BMP, or TIFF' : 'PNG or BMP'}`
-    : `PNG, BMP, ${tiff ? 'TIFF, ' : ''}JPG, WebP, or GIF`;
-  const locked = loading || scanning;
   const [dragging, setDragging] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
 
-  useEffect(() => {
-    setImgFailed(false);
-  }, [previewUrl, selectedFile]);
+  const accept = `image/png,image/bmp,image/jpeg,image/webp,image/gif,.png,.bmp,.jpg,.jpeg,.webp,.gif${
+    tiff ? ',image/tiff,.tif,.tiff' : ''
+  }`;
+  const formats = losslessOnly
+    ? `${tiff ? 'PNG, BMP or TIFF' : 'PNG or BMP'}, exactly as it was saved`
+    : `PNG, BMP, ${tiff ? 'TIFF, ' : ''}JPG, WebP or GIF`;
+  const locked = loading || scanning;
+
+  useEffect(() => setImgFailed(false), [previewUrl, selectedFile]);
 
   const pick = (files) => {
-    if (files && files[0]) onFileSelect(files[0]);
+    if (files?.[0]) onFileSelect(files[0]);
   };
 
   return (
-    <div className="relative min-w-0 w-full">
+    <div className="min-w-0">
       <input
         ref={inputRef}
         type="file"
@@ -49,10 +48,9 @@ export default function DropZone({
         }}
       />
 
-      <motion.button
+      <button
         type="button"
         disabled={locked}
-        whileTap={{ scale: 0.992 }}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -64,65 +62,74 @@ export default function DropZone({
           setDragging(false);
           if (!locked) pick(e.dataTransfer.files);
         }}
-        aria-label={selectedFile ? `Replace ${title}` : title}
-        className={`relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border py-5 text-center transition-colors ${
-          selectedFile ? 'px-10' : 'px-4'
-        } ${
-          dragging
-            ? 'border-[#e8a838] bg-[#e8a838]/[0.07]'
-            : selectedFile
-              ? 'border-white/[0.14] bg-[#0c0d10] hover:border-[#e8a838]/60'
-              : 'border-dashed border-white/[0.18] bg-[#0c0d10]/80 hover:border-[#e8a838]/70 hover:bg-[#111317]'
-        } ${compact ? 'min-h-[112px]' : 'min-h-[168px]'}`}
+        aria-label={selectedFile ? `Replace picture: ${selectedFile.name}` : title}
+        className={`group relative grid w-full place-items-center overflow-hidden bg-film text-paper ${
+          compact ? 'h-44 sm:h-52' : 'h-64 sm:h-80 lg:h-[26rem]'
+        }`}
       >
-        {/* Optical scanning light sweep while encrypting/authenticating */}
-        {scanning && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-transparent via-[#e8a838]/20 to-transparent animate-scan-sweep"
-          />
-        )}
-
-        {loading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-[#e8a838]" />
-        ) : previewUrl && selectedFile && !imgFailed ? (
+        {selectedFile && previewUrl && !imgFailed ? (
           <img
+            key={previewUrl}
             src={previewUrl}
-            alt={selectedFile.name}
+            alt=""
             onError={() => setImgFailed(true)}
-            className={`${compact ? 'h-14 w-24' : 'h-24 w-40'} rounded border border-white/15 bg-[#090a0c] object-cover`}
+            className="develop absolute inset-0 size-full object-contain p-3"
           />
-        ) : selectedFile ? (
-          <ImageIcon className="h-5 w-5 text-[#e8a838]" />
         ) : (
-          <Upload className="h-5 w-5 text-ash" />
+          <span className="flex max-w-[24rem] flex-col items-center px-6 text-center">
+            <ImageUp aria-hidden="true" className="mb-3 h-8 w-8 text-signal" strokeWidth={1.6} />
+            <span
+              className={`font-display font-extrabold leading-none group-hover:text-signal ${
+                compact ? 'text-3xl' : 'text-4xl sm:text-5xl'
+              }`}
+            >
+              {selectedFile ? 'Picture loaded, no preview' : title}
+            </span>
+            {!selectedFile && (
+              <span className="mt-2.5 text-balance text-base text-blush">Drop it here or browse. {formats}.</span>
+            )}
+          </span>
         )}
 
-        <span className="max-w-full truncate text-sm font-medium text-paper">
-          {loading ? 'Reading image…' : selectedFile?.name || title}
-        </span>
+        {dragging && (
+          <span className="absolute inset-0 grid place-items-center bg-signal font-display text-5xl font-extrabold text-ink">
+            Drop to load
+          </span>
+        )}
+        {loading && (
+          <span className="absolute inset-0 grid place-items-center bg-film/80">
+            <span className="inline-flex items-center gap-2.5 font-semibold">
+              <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-signal" />
+              Reading the picture
+            </span>
+          </span>
+        )}
+        {scanning && (
+          <span
+            aria-hidden="true"
+            className="expose absolute inset-y-0 left-0 w-1/3 bg-signal/40 mix-blend-screen"
+          />
+        )}
+      </button>
 
-        <span className="max-w-full font-mono text-xs tabular-nums text-ash leading-snug break-words">
-          {metadata
-            ? `${metadata.format} · ${metadata.width} × ${metadata.height} · ${formatBytes(metadata.file_size)}`
-            : selectedFile
-              ? `${formatBytes(selectedFile.size)} · Click to replace`
-              : subtitle}
-        </span>
-      </motion.button>
-
-      {selectedFile && onClear && !locked && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClear();
-          }}
-          aria-label="Remove image"
-          className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded border border-white/[0.12] bg-[#090a0c]/90 text-ash hover:border-[#e05a52]/60 hover:text-[#e05a52] transition-colors"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+      {selectedFile && (
+        <div className="flex items-start justify-between gap-4 pt-2.5 text-base">
+          <div className="min-w-0">
+            <p className="truncate font-semibold" title={selectedFile.name}>
+              {selectedFile.name}
+            </p>
+            <p className="text-ink-soft">
+              {metadata
+                ? `${metadata.format}, ${metadata.width} × ${metadata.height}, ${formatBytes(metadata.file_size)}`
+                : formatBytes(selectedFile.size)}
+            </p>
+          </div>
+          {onClear && !locked && (
+            <button type="button" onClick={onClear} className="link min-h-11 shrink-0">
+              Remove
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

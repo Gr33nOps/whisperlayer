@@ -209,13 +209,13 @@ def compare_images(raw_a: bytes, raw_b: bytes) -> dict:
     if exact_match:
         explanation = (
             "Both files produce the exact same SHA-256 cryptographic digest. "
-            "They are bit-for-bit identical — not a single byte has been altered."
+            "They are bit-for-bit identical. Not a single byte has been altered."
         )
     elif pixel_diff and pixel_diff.get("lsb_only_modification"):
         explanation = (
             "The SHA-256 hashes do NOT match, meaning the file was modified. "
             "Interestingly, pixel differences are at most ±1 per RGB channel (PSNR "
-            f"{pixel_diff['psnr_db']} dB) — a classic signature of LSB steganography "
+            f"{pixel_diff['psnr_db']} dB), a classic signature of LSB steganography "
             "that is invisible to the human eye yet instantly caught by SHA-256."
         )
     elif pixel_diff and pixel_diff.get("same_dimensions") and pixel_diff.get("changed_pixels") == 0:
